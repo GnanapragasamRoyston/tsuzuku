@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-11-28T20:02:03Z",
+  "generated_at": "2026-12-04T14:13:32Z",
   "model": "intfloat/multilingual-e5-small|query: ",
-  "computed": 3236,
-  "total": 21219,
+  "computed": 250,
+  "total": 21417,
   "missing_after": 0,
-  "seconds": 101.6
+  "seconds": 10.5
 }
