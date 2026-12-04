@@ -20,18 +20,51 @@ DEFINE
     // Classements « les plus lâchés / les plus tenus » : un anime n'est classé que s'il a assez
     // de statuts, sinon 3 personnes sur 4 qui lâchent un film obscur arrivent en tête.
     MEASURE anime_drop[Seuil de volume] = 1000
+    // Les listes MyAnimeList sont figées en 2020 : une série encore en diffusion (ou pas encore
+    // sortie) ne pouvait pas être « terminée », son taux de drop frôlait 100 % par construction
+    // (constaté : Black Clover, 11 733 lâchés pour 1 terminé). Classés seulement : les animes
+    // sortis avant l'année des listes ET terminés par assez de monde.
+    MEASURE anime_drop[Année des listes] = 2020
+    MEASURE anime_drop[Seuil de terminés] = 100
+    MEASURE anime_drop[Classable] =
+        [Lâchés + terminés] >= [Seuil de volume]
+            && [Terminés] >= [Seuil de terminés]
+            && MAX ( anime_drop[start_year] ) < [Année des listes]
     MEASURE anime_drop[Taux de drop (classé)] =
-        IF ( [Lâchés + terminés] >= [Seuil de volume], [Taux de drop] )
+        IF ( [Classable], [Taux de drop] )
     MEASURE anime_drop[Taux de complétion (classé)] =
-        IF ( [Lâchés + terminés] >= [Seuil de volume], 1 - [Taux de drop] )
+        IF ( [Classable], 1 - [Taux de drop] )
+    // Top 10 calculé dans la mesure (rang RANKX) plutôt qu'un filtre « N premiers » réglé à la
+    // main : la règle est lisible dans le code, et les animes hors du top renvoient vide, donc
+    // disparaissent du graphique.
+    MEASURE anime_drop[Taux de drop (top 10)] =
+        VAR rate = [Taux de drop (classé)]
+        RETURN
+            IF (
+                NOT ISBLANK ( rate )
+                    && RANKX ( ALLSELECTED ( anime_drop[label] ), [Taux de drop (classé)], , DESC ) <= 10,
+                rate
+            )
+    MEASURE anime_drop[Taux de complétion (top 10)] =
+        VAR rate = [Taux de complétion (classé)]
+        RETURN
+            IF (
+                NOT ISBLANK ( rate )
+                    && RANKX ( ALLSELECTED ( anime_drop[label] ), [Taux de complétion (classé)], , DESC ) <= 10,
+                rate
+            )
 
     // --- Page 2 · Courbes de drop (un anime choisi dans le segment) --------------------------
     MEASURE anime_drop[Épisode critique] = SELECTEDVALUE ( anime_drop[critical_episode] )
     MEASURE anime_drop[Point de non-retour] = SELECTEDVALUE ( anime_drop[point_of_no_return] )
     MEASURE anime_drop[Part des drops à l'épisode critique] =
         SELECTEDVALUE ( anime_drop[critical_drop_share] )
-    MEASURE drop_curve[Part des drops] = SUM ( drop_curve[share] )
-    MEASURE drop_curve[Part cumulée] = MAX ( drop_curve[cumulative_share] )
+    // Une courbe n'a de sens que pour UN anime : sans sélection, additionner les parts de 3 339
+    // animes donnerait un graphique faux. Vide tant qu'un seul anime n'est pas choisi.
+    MEASURE drop_curve[Part des drops] =
+        IF ( HASONEVALUE ( anime_drop[media_id] ), SUM ( drop_curve[share] ) )
+    MEASURE drop_curve[Part cumulée] =
+        IF ( HASONEVALUE ( anime_drop[media_id] ), MAX ( drop_curve[cumulative_share] ) )
     // Couleur des barres (mise en forme conditionnelle « valeur du champ ») : corail pour
     // l'épisode critique, bleu pour le point de non-retour, gris sinon (DESIGN.md § 1.1). Toujours
     // doublée d'un libellé : les deux couleurs ne se distinguent pas du gris par la couleur seule.
@@ -48,11 +81,14 @@ DEFINE
     MEASURE anime_drop[Phrase épisode critique] =
         VAR ep = [Épisode critique]
         RETURN
-            IF (
+            SWITCH (
+                TRUE (),
+                NOT HASONEVALUE ( anime_drop[media_id] ), "Choisis un anime dans la liste.",
                 NOT ISBLANK ( ep ),
-                "Épisode " & ep & " — critique : "
-                    & FORMAT ( [Part des drops à l'épisode critique], "0 %" )
-                    & " des drops tombent ici."
+                    "Épisode " & ep & " — critique : "
+                        & FORMAT ( [Part des drops à l'épisode critique], "0 %" )
+                        & " des drops tombent ici.",
+                "Pas d'épisode critique pour cet anime."
             )
 
     // --- Page 3 · Studios et genres ----------------------------------------------------------
@@ -67,6 +103,15 @@ DEFINE
         DIVIDE (
             SUM ( retention_by_studio[nb_dropped] ),
             SUM ( retention_by_studio[nb_dropped] ) + SUM ( retention_by_studio[nb_completed] )
+        )
+    // Les 15 studios les plus présents (nombre d'animes), même principe que le top 10 de la page 1.
+    MEASURE retention_by_studio[Taux de drop du studio (top 15)] =
+        IF (
+            RANKX (
+                ALLSELECTED ( retention_by_studio[studio] ),
+                CALCULATE ( SUM ( retention_by_studio[nb_anime] ) ), , DESC
+            ) <= 15,
+            [Taux de drop du studio]
         )
     MEASURE retention_by_genre[Taux de drop du genre] =
         DIVIDE (
@@ -85,10 +130,20 @@ DEFINE
         RETURN
             IF ( NOT ISBLANK ( week_before ),
                  CALCULATE ( [Membres], daily_stats[snapshot_date] = last_day ) - week_before )
+    // Dans un tableau par anime, additionner les relevés de tous les jours n'a pas de sens : on
+    // prend la valeur du dernier relevé de l'anime.
+    MEASURE daily_stats[Membres (dernier relevé)] =
+        VAR last_day = [Dernier jour]
+        RETURN CALCULATE ( [Membres], daily_stats[snapshot_date] = last_day )
+    MEASURE daily_stats[Lâchés (MAL, dernier relevé)] =
+        VAR last_day = [Dernier jour]
+        RETURN CALCULATE ( [Lâchés (MAL)], daily_stats[snapshot_date] = last_day )
+    // Texte vide (et non BLANK) quand il y a des données : une carte afficherait « (Vide) ».
     MEASURE daily_stats[Message saison vide] =
         IF (
             ISBLANK ( [Dernier jour] ),
-            "Pas encore de données : l'API Jikan est en panne. La page se remplira toute seule."
+            "Pas encore de données : l'API Jikan est en panne. La page se remplira toute seule.",
+            ""
         )
 
     // --- Page 5 · Modèles (dernier entraînement de chaque modèle) ----------------------------
@@ -109,6 +164,10 @@ DEFINE
     MEASURE model_metrics[Précision@10 (ALS)] =
         CALCULATE ( [Valeur], model_metrics[model_name] = "reco",
                     model_metrics[metric] = "test.at_k.10.precision" )
+    // Historique : tous les entraînements du modèle de drop, pas seulement le dernier.
+    MEASURE model_metrics[ROC AUC (historique)] =
+        CALCULATE ( MAX ( model_metrics[value] ), model_metrics[model_name] = "drop",
+                    model_metrics[metric] = "test.roc_auc" )
 
     // --- Page 6 · Activité Tsuzuku (agrégée, anonyme : rien sous 5 comptes) ------------------
     MEASURE app_totals[Comptes] = SUM ( app_totals[nb_accounts] )
@@ -119,13 +178,19 @@ DEFINE
     MEASURE app_status_counts[Drops déclarés] =
         CALCULATE ( SUM ( app_status_counts[nb_entries] ), app_status_counts[status] = "dropped" )
     MEASURE app_top_added[Comptes qui l'ont ajouté] = SUM ( app_top_added[nb_accounts] )
+    MEASURE app_top_added[Comptes qui l'ont ajouté (top 10)] =
+        IF (
+            RANKX ( ALLSELECTED ( app_top_added[title] ), [Comptes qui l'ont ajouté], , DESC ) <= 10,
+            [Comptes qui l'ont ajouté]
+        )
     MEASURE app_declared_drops[Écart au critique MAL (épisodes)] =
         SELECTEDVALUE ( app_declared_drops[median_dropped_at] )
             - SELECTEDVALUE ( app_declared_drops[critical_episode] )
     MEASURE app_totals[Message anonymat] =
         IF (
             ISBLANK ( [Comptes] ),
-            "Moins de 5 comptes : rien n'est affiché, pour qu'aucun chiffre ne décrive une personne (ADR 016)."
+            "Moins de 5 comptes : rien n'est affiché, pour qu'aucun chiffre ne décrive une personne (ADR 016).",
+            ""
         )
 
 EVALUATE

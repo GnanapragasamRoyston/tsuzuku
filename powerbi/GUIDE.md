@@ -2,9 +2,18 @@
 
 Phase 13 (SPEC § 11, [ADR 016](../docs/decisions/016-power-bi.md)). Le dépôt fournit les vues SQL
 (schéma `bi`), les mesures ([measures.dax](measures.dax)) et le thème ([theme.json](theme.json)).
-Le fichier `.pbix` se construit à la main dans Power BI Desktop (Windows), en suivant ce guide.
+Le fichier `.pbix` se construit dans Power BI Desktop (Windows) : connexion, tables et thème à la
+main (§ 1, 2 et 5), puis le modèle et les pages par script :
 
-Compter environ 2 à 3 heures pour les 6 pages.
+- **Relations et mesures** (§ 3, 4) : posées dans le modèle ouvert par l'API Tabular (TOM) de
+  Power BI Desktop, depuis `measures.dax`.
+- **Les 6 pages** (§ 5) : `python3 powerbi/build_report.py powerbi/tsuzuku.pbix`, **Power BI
+  fermé**. Le `.pbix` stocke le rapport au format PBIR (un JSON par page et par visuel) ; le
+  script remplace les pages et retire `SecurityBindings`, une empreinte chiffrée sans laquelle
+  Power BI accepte un fichier modifié (avec elle, il le déclare « endommagé »).
+
+La suite du guide décrit chaque page visuel par visuel : c'est la référence pour comprendre ou
+refaire le tableau de bord à la main (compter alors 2 à 3 heures).
 
 ## 0. Avant de commencer
 - **Power BI Desktop** (gratuit, Microsoft Store), sous Windows.
@@ -77,7 +86,8 @@ détectée automatiquement qui ne figure pas ici (Power BI en invente parfois su
    - 3 décimales : `ROC AUC (drop)`, `PR AUC (drop)`, `NDCG@10 (ALS)`, `Précision@10 (ALS)`.
 
 ## 5. Thème et pages
-**Affichage → Thèmes → Parcourir les thèmes** → [theme.json](theme.json). Il reprend les couleurs
+**Conception → Thèmes → Parcourir les thèmes** → [theme.json](theme.json) (onglet **Affichage**
+dans les anciennes versions de Power BI). Il reprend les couleurs
 du site ([docs/DESIGN.md](../docs/DESIGN.md)) : fond encre, texte clair, barres grises. Le corail
 est réservé aux **signaux** (épisode critique), le bleu aux « bons signes » (point de non-retour).
 Page au format 16:9. En haut de chaque page, une zone de texte : le titre de la page et une
@@ -85,14 +95,15 @@ phrase qui dit ce qu'on y lit.
 
 ### Page 1 · Vue d'ensemble
 - **3 cartes** : `Taux de drop`, `Animes`, `Lâchés + terminés`.
-- **Barres horizontales « Les plus lâchés »** : axe `anime_drop[title]`, valeur
+- **Barres horizontales « Les plus lâchés »** : axe `anime_drop[label]`, valeur
   `Taux de drop (classé)`. Volet Filtres → `title` → **N premiers : 10**, par `Taux de drop (classé)`.
 - **Barres horizontales « Les plus tenus »** : même visuel avec `Taux de complétion (classé)`.
 - Sous les deux classements, en petit : « Classés : animes avec au moins 1 000 statuts lâché ou
   terminé ». Le seuil est la mesure `Seuil de volume`, à changer à un seul endroit.
 
 ### Page 2 · Courbes de drop
-- **Segment** (slicer) sur `anime_drop[title]`, sélection unique, avec recherche.
+- **Segment** (slicer) sur `anime_drop[label]` (titre, plus l'année en cas d'homonyme), sélection
+  unique, avec recherche ; sélection par défaut : Toradora!.
 - **Graphique en courbes et histogramme groupé** : axe X `drop_curve[episode]`, colonnes
   `Part des drops`, ligne `Part cumulée`. Couleur des colonnes : Mise en forme → Colonnes →
   **fx** → *Valeur du champ* → `Couleur de barre`.

@@ -29,7 +29,16 @@ SELECT m.id                                     AS media_id,
        c.critical_episode,
        c.critical_drop_share,
        c.initial_drop_risk,
-       c.point_of_no_return
+       c.point_of_no_return,
+       -- Libellé unique (segment de la page 2) : deux œuvres de même titre seraient fusionnées
+       -- par Power BI. L'année départage, sinon l'identifiant MAL. En fin de liste : CREATE OR
+       -- REPLACE VIEW n'accepte que des colonnes ajoutées à la fin.
+       CASE
+           WHEN count(*) OVER (PARTITION BY m.title) = 1 THEN m.title
+           WHEN count(*) OVER (PARTITION BY m.title, m.start_year) = 1
+               THEN m.title || ' (' || COALESCE(m.start_year::text, '?') || ')'
+           ELSE m.title || ' (MAL ' || m.mal_id || ')'
+       END                                      AS label
 FROM mart.critical_episode c
 JOIN catalog.media m ON m.id = c.media_id;
 
@@ -89,8 +98,10 @@ SELECT d.media_id,
        d.nb_drops::double precision / sum(d.nb_drops) OVER (PARTITION BY d.media_id) AS share,
        COALESCE(d.episode = c.critical_episode, false)   AS is_critical,
        COALESCE(d.episode = c.point_of_no_return, false) AS is_point_of_no_return
+-- Seulement les animes de bi.anime_drop (jointure interne) : une courbe sans ligne dans
+-- anime_drop serait rattachée par Power BI à un anime « (Vide) » cumulant des milliers de courbes.
 FROM mart.drop_curve d
-LEFT JOIN mart.critical_episode c ON c.media_id = d.media_id;
+JOIN mart.critical_episode c ON c.media_id = d.media_id;
 
 CREATE OR REPLACE VIEW bi.retention_by_genre AS
 SELECT genre, nb_anime, nb_completed, nb_dropped, drop_rate, completion_rate, median_drop_progress

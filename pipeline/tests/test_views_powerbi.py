@@ -143,6 +143,29 @@ def test_drop_curve_marks_critical_and_point_of_no_return(pg, catalog):
     assert sum(r[1] for r in rows) == pytest.approx(1.0)  # part des drops de l'anime, par épisode
 
 
+def test_drop_curve_only_covers_animes_of_anime_drop(pg, catalog):
+    """Un anime sous le seuil de volume a une courbe dans le mart mais pas de ligne dans
+    anime_drop : sans ce filtre, Power BI rattache ses lignes à un anime « (Vide) » (relation
+    anime_drop → drop_curve) qui additionne des milliers de courbes (constaté en production)."""
+    for mid in (catalog["isekai"], catalog["no_data"]):
+        pg.execute("INSERT INTO mart.drop_curve VALUES (%s, 1, 10, 1.0)", (mid,))
+    media = _rows(pg, "SELECT DISTINCT media_id FROM bi.drop_curve")
+    assert media == [(catalog["isekai"],)]
+
+
+def test_anime_drop_label_is_unique_even_when_titles_repeat(pg, catalog):
+    """Le segment de la page 2 choisit un anime par son libellé : deux œuvres de même titre
+    (remake, homonyme) seraient fusionnées. L'année départage, sinon l'identifiant MAL."""
+    same_year = [_anime(pg, mal, "Doublon", drops=(1, 9)) for mal in (10, 11)]  # 2015 tous deux
+    older = _anime(pg, 12, "Doublon", drops=(1, 9))
+    pg.execute("UPDATE catalog.media SET start_year = 2009 WHERE id = %s", (older,))
+    labels = dict(_rows(pg, "SELECT media_id, label FROM bi.anime_drop"))
+    assert labels[older] == "Doublon (2009)"
+    assert [labels[m] for m in same_year] == ["Doublon (MAL 10)", "Doublon (MAL 11)"]
+    assert labels[catalog["other"]] == "Autre"  # titre unique : inchangé
+    assert len(set(labels.values())) == len(labels)
+
+
 def test_model_metrics_are_flattened_and_only_the_latest_run_is_flagged(pg):
     def run(rid, when, model, metrics):
         pg.execute(
