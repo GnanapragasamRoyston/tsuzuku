@@ -58,6 +58,18 @@ guide. La production est sur Neon, facturé au temps de calcul (le serveur s'end
 - **`make bi-report`** écrit `reports/powerbi_summary.json` (lignes par vue, taux par segment,
   couverture des tags), repris par `make figures` : le README et le guide ne citent que ces
   chiffres.
+- **Rapport en code** (2026-12-04, demandé par Royston) : relations et mesures posées par l'API
+  Tabular (TOM) de Power BI Desktop depuis `measures.dax` ; pages écrites par
+  `powerbi/build_report.py` au format PBIR, Power BI fermé. Le script retire `SecurityBindings`
+  (empreinte chiffrée du fichier) : avec elle, Power BI déclare « endommagé » un `.pbix` modifié
+  (constaté le 2026-11-30, cause isolée par essais successifs) ; sans elle, il s'ouvre normalement.
+- **Classements de la page 1** : animes sortis avant 2020 et terminés par au moins 100 comptes.
+  Les listes sont figées en 2020 ; une série alors en diffusion ne pouvait pas être terminée et
+  son taux de drop frôlait 100 % (biais de censure : Black Clover, 11 733 lâchés pour 1 terminé).
+  Le taux global (7,5 %) garde la définition du projet, sans ce filtre.
+- **`bi.drop_curve` limitée aux animes de `bi.anime_drop`**, et **`bi.anime_drop.label`** unique
+  (année, sinon identifiant MAL, pour 25 titres en double) : sinon Power BI rattache les lignes
+  orphelines à un anime « (Vide) » et fusionne les homonymes dans le segment.
 - Écartés : connexion de Power BI aux tables brutes (noms instables, données personnelles
   accessibles) ; un entrepôt séparé (coût, synchronisation) ; le segment Isekai deviné par mots du
   synopsis (non vérifiable).

@@ -31,6 +31,7 @@ PAGES_SCHEMA = (
 )
 WIDTH, HEIGHT, MARGIN = 1920, 1080, 40
 INK, MUTED = "#ECEAE4", "#A6A4A0"  # couleurs du thème (theme.json, DESIGN.md)
+CORAL, BLUE, GREY = "#FF6B57", "#7DB4F0", "#6E7182"  # signal, bon signe, neutre (DESIGN § 1.1)
 # Anime affiché à l'ouverture de la page 2 : populaire, épisode critique (3) et point de
 # non-retour (11) bien séparés (bi.anime_drop en production, 2026-12-04).
 DEFAULT_ANIME = "Toradora!"
@@ -98,10 +99,21 @@ def label_filter(label: str) -> dict:
     }
 
 
-def projection(field: dict) -> dict:
+def projection(field) -> dict:
+    """Un champ, ou (champ, nom affiché) pour remplacer « Somme de nb_accounts » et autres noms
+    techniques dans les en-têtes, légendes et info-bulles."""
+    field, display = field if isinstance(field, tuple) else (field, None)
     name = ref(field)
     native = name.split(".", 1)[-1].rstrip(")")
-    return {"field": field, "queryRef": name, "nativeQueryRef": native}
+    out = {"field": field, "queryRef": name, "nativeQueryRef": native}
+    if display:
+        out["displayName"] = display
+    return out
+
+
+def no_totals() -> dict:
+    """Tableau sans ligne de total : additionner des métriques ou des titres n'a pas de sens."""
+    return {"total": [{"properties": {"totals": lit("false")}}]}
 
 
 class Page:
@@ -248,7 +260,7 @@ def build_pages() -> list[Page]:
         p.chart(
             f"classement-{i}",
             "clusteredBarChart",
-            {"Category": [col("anime_drop", "label")], "Y": [value]},
+            {"Category": [(col("anime_drop", "label"), "Anime")], "Y": [value]},
             MARGIN + i * (half + 20),
             330,
             half,
@@ -295,6 +307,7 @@ def build_pages() -> list[Page]:
         title="Anime",
         objects={
             "data": [{"properties": {"mode": text_lit("Basic")}}],
+            "header": [{"properties": {"show": lit("false")}}],  # le titre « Anime » suffit
             "selection": [
                 {
                     "properties": {
@@ -328,11 +341,35 @@ def build_pages() -> list[Page]:
         150,
         text=True,
     )
-    share, cumul = measure("drop_curve", "Part des drops"), measure("drop_curve", "Part cumulée")
+    # Trois séries empilées (une seule non vide par épisode), chacune avec sa couleur et son nom
+    # dans la légende : la couleur n'est jamais le seul signal (DESIGN.md § 1.2).
+    series = [
+        ("Drops : épisode critique", "Épisode critique", CORAL),
+        ("Drops : point de non-retour", "Point de non-retour", BLUE),
+        ("Drops : autres épisodes", "Autres épisodes", GREY),
+    ]
+    cumul = measure("drop_curve", "Part cumulée")
+    colors = [
+        {
+            "properties": {"fill": {"solid": {"color": text_lit(color)}}},
+            "selector": {"metadata": ref(measure("drop_curve", name))},
+        }
+        for name, _, color in series
+    ]
+    colors.append(
+        {
+            "properties": {"fill": {"solid": {"color": text_lit(INK)}}},
+            "selector": {"metadata": ref(cumul)},
+        }
+    )
     p.chart(
         "courbe",
-        "lineClusteredColumnComboChart",
-        {"Category": [col("drop_curve", "episode")], "Y": [share], "Y2": [cumul]},
+        "lineStackedColumnComboChart",
+        {
+            "Category": [(col("drop_curve", "episode"), "Épisode")],
+            "Y": [(measure("drop_curve", name), label) for name, label, _ in series],
+            "Y2": [(cumul, "Part cumulée")],
+        },
         left,
         320,
         width,
@@ -340,24 +377,8 @@ def build_pages() -> list[Page]:
         title="Part des drops à chaque épisode",
         objects={
             "categoryAxis": [{"properties": {"axisType": text_lit("Categorical")}}],
-            # Couleur des colonnes = mesure « Couleur de barre » (corail / bleu / gris).
-            "dataPoint": [
-                {
-                    "properties": {
-                        "fill": {
-                            "solid": {"color": {"expr": measure("drop_curve", "Couleur de barre")}}
-                        }
-                    },
-                    "selector": {
-                        "data": [{"dataViewWildcard": {"matchingOption": 1}}],
-                        "metadata": ref(share),
-                    },
-                },
-                {
-                    "properties": {"fill": {"solid": {"color": text_lit(INK)}}},
-                    "selector": {"metadata": ref(cumul)},
-                },
-            ],
+            "legend": [{"properties": {"show": lit("true")}}],
+            "dataPoint": colors,
         },
         sort=(col("drop_curve", "episode"), "Ascending"),
     )
@@ -365,9 +386,8 @@ def build_pages() -> list[Page]:
         "legende",
         [
             (
-                "Colonnes corail : épisode critique · bleues : point de non-retour · "
-                "grises : autres épisodes. Ligne claire : part cumulée. "
-                "Épisode 0 = lâché avant de commencer.",
+                "Hauteur d'une colonne : part des drops de l'anime tombés à cet épisode. "
+                "Ligne claire : part cumulée. Épisode 0 = lâché avant de commencer.",
                 None,
                 "11pt",
                 MUTED,
@@ -393,10 +413,10 @@ def build_pages() -> list[Page]:
         "segments",
         "clusteredBarChart",
         {
-            "Category": [col("segment_retention", "segment")],
+            "Category": [(col("segment_retention", "segment"), "Segment")],
             "Y": [segment_rate],
             "Tooltips": [
-                total("segment_retention", "nb_anime"),
+                (total("segment_retention", "nb_anime"), "Animes"),
                 measure("segment_retention", "Écart au taux global (points)"),
             ],
         },
@@ -447,7 +467,7 @@ def build_pages() -> list[Page]:
         p.chart(
             f"barres-{column}",
             "clusteredBarChart",
-            {"Category": [col(table, column)], "Y": [value]},
+            {"Category": [(col(table, column), column.capitalize())], "Y": [value]},
             MARGIN + (i + 1) * (third + 20),
             150,
             third,
@@ -469,9 +489,9 @@ def build_pages() -> list[Page]:
         "membres",
         "lineChart",
         {
-            "Category": [col("daily_stats", "snapshot_date")],
+            "Category": [(col("daily_stats", "snapshot_date"), "Jour")],
             "Y": [measure("daily_stats", "Membres")],
-            "Series": [col("daily_stats", "title")],
+            "Series": [(col("daily_stats", "title"), "Anime")],
         },
         MARGIN,
         270,
@@ -484,10 +504,10 @@ def build_pages() -> list[Page]:
         "tableEx",
         {
             "Values": [
-                col("daily_stats", "title"),
-                measure("daily_stats", "Membres (dernier relevé)"),
+                (col("daily_stats", "title"), "Anime"),
+                (measure("daily_stats", "Membres (dernier relevé)"), "Membres"),
                 measure("daily_stats", "Membres gagnés sur 7 jours"),
-                measure("daily_stats", "Lâchés (MAL, dernier relevé)"),
+                (measure("daily_stats", "Lâchés (MAL, dernier relevé)"), "Lâchés (MAL)"),
             ]
         },
         MARGIN + 1120,
@@ -495,6 +515,7 @@ def build_pages() -> list[Page]:
         row - 1120,
         770,
         title="Au dernier relevé",
+        objects=no_totals(),
     )
     p.filters.append(
         {
@@ -572,8 +593,8 @@ def build_pages() -> list[Page]:
         "tableEx",
         {
             "Values": [
-                col("model_metrics", "model_name"),
-                col("model_metrics", "metric"),
+                (col("model_metrics", "model_name"), "Modèle"),
+                (col("model_metrics", "metric"), "Métrique"),
                 measure("model_metrics", "Valeur"),
             ]
         },
@@ -582,19 +603,22 @@ def build_pages() -> list[Page]:
         900,
         640,
         title="Toutes les métriques (dernier entraînement)",
+        objects=no_totals(),
     )
     p.chart(
         "historique",
         "lineChart",
         {
-            "Category": [col("model_metrics", "created_at")],
-            "Y": [measure("model_metrics", "ROC AUC (historique)")],
+            "Category": [(col("model_metrics", "created_at"), "Entraînement")],
+            "Y": [(measure("model_metrics", "ROC AUC (historique)"), "ROC AUC")],
         },
         MARGIN + 920,
         400,
         row - 920,
         640,
         title="ROC AUC du modèle de drop, entraînement après entraînement",
+        # Points visibles : avec un seul entraînement, une ligne seule ne se verrait pas.
+        objects={"lineStyles": [{"properties": {"showMarker": lit("true")}}], **show_labels()},
     )
     pages.append(p)
 
@@ -622,7 +646,7 @@ def build_pages() -> list[Page]:
             (
                 "statuts",
                 "clusteredBarChart",
-                {"Category": [col("app_status_counts", "status")], "Y": [entries]},
+                {"Category": [(col("app_status_counts", "status"), "Statut")], "Y": [entries]},
                 "Entrées par statut",
                 (entries, "Descending"),
             ),
@@ -630,8 +654,8 @@ def build_pages() -> list[Page]:
                 "inscriptions",
                 "clusteredColumnChart",
                 {
-                    "Category": [col("app_signups_weekly", "week")],
-                    "Y": [total("app_signups_weekly", "nb_signups")],
+                    "Category": [(col("app_signups_weekly", "week"), "Semaine")],
+                    "Y": [(total("app_signups_weekly", "nb_signups"), "Inscriptions")],
                 },
                 "Inscriptions par semaine",
                 (col("app_signups_weekly", "week"), "Ascending"),
@@ -639,7 +663,7 @@ def build_pages() -> list[Page]:
             (
                 "plus-ajoutes",
                 "clusteredBarChart",
-                {"Category": [col("app_top_added", "title")], "Y": [top_added]},
+                {"Category": [(col("app_top_added", "title"), "Anime")], "Y": [top_added]},
                 "Les plus ajoutés",
                 (top_added, "Descending"),
             ),
@@ -662,10 +686,10 @@ def build_pages() -> list[Page]:
         "tableEx",
         {
             "Values": [
-                col("app_declared_drops", "title"),
-                total("app_declared_drops", "nb_accounts"),
-                total("app_declared_drops", "median_dropped_at"),
-                total("app_declared_drops", "critical_episode"),
+                (col("app_declared_drops", "title"), "Anime"),
+                (total("app_declared_drops", "nb_accounts"), "Comptes"),
+                (total("app_declared_drops", "median_dropped_at"), "Épisode médian du drop"),
+                (total("app_declared_drops", "critical_episode"), "Épisode critique MAL"),
                 measure("app_declared_drops", "Écart au critique MAL (épisodes)"),
             ]
         },
@@ -674,6 +698,7 @@ def build_pages() -> list[Page]:
         row,
         295,
         title="Où les membres lâchent, face à l'épisode critique MyAnimeList",
+        objects=no_totals(),
     )
     pages.append(p)
     return pages

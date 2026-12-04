@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T20:03:09Z",
+  "generated_at": "2026-12-04T13:00:40Z",
   "database": "production",
   "anime_with_drop_data": 3339,
   "anime_with_tags": 3236,
@@ -34,7 +34,7 @@
     "anime_studio": 3627,
     "anime_segment": 3368,
     "segment_retention": 3,
-    "drop_curve": 97100,
+    "drop_curve": 63329,
     "retention_by_genre": 41,
     "retention_by_studio": 220,
     "daily_stats": 0,

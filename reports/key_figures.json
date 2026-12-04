@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T20:03:22Z",
+  "generated_at": "2026-12-04T13:00:41Z",
   "sources": {
     "data_quality": {
       "file": "reports/data_quality.json",
@@ -19,7 +19,7 @@
     },
     "powerbi_summary": {
       "file": "reports/powerbi_summary.json",
-      "generated_at": "2026-11-28T20:03:09Z"
+      "generated_at": "2026-12-04T13:00:40Z"
     }
   },
   "data": {

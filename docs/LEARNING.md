@@ -658,3 +658,21 @@ mot-clé non). Voir [ADR 016](decisions/016-power-bi.md).
    les marts sont vidés par `TRUNCATE` dans une transaction (les vues restent valides), et
    `CREATE OR REPLACE VIEW` garde les droits du rôle lecture seule. Un test le vérifie après un
    redéploiement.
+
+**Suite (2026-12-04) — le rapport en code :** les relations et les 51 mesures sont posées par
+l'API Tabular (TOM) de Power BI Desktop ; les 6 pages sont écrites par `powerbi/build_report.py`
+au format PBIR (un JSON par visuel, dans le `.pbix`).
+- *PBIR* : le nouveau format de rapport Power BI, en fichiers JSON décrits par des schémas
+  publics. Un rapport devient relisible, versionnable et reconstructible ; on valide les fichiers
+  contre les schémas avant d'ouvrir Power BI.
+- *Biais de censure* : les listes sont figées en 2020, donc une série encore en diffusion ne peut
+  pas être « terminée » et son taux de drop frôle 100 % (Black Clover : 11 733 lâchés, 1 terminé).
+  Les classements ne retiennent que les animes sortis avant 2020 et terminés par au moins 100
+  comptes.
+- *Intégrité référentielle dans un modèle BI* : une ligne de faits sans ligne de dimension est
+  rattachée par Power BI à un membre « (Vide) ». La vue des courbes ne garde donc que les animes
+  de la dimension (12 326 animes en trop retirés).
+
+4. *Ton classement « les plus lâchés » met Black Clover à 100 % : bug ou réalité ?* — Ni l'un ni
+   l'autre : un biais de censure. La série était en cours quand les listes ont été figées, personne
+   ne pouvait la terminer. On filtre sur la date de sortie et un minimum de « terminés ».

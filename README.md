@@ -11,9 +11,9 @@ Next.js.
 Run, base Neon (Francfort). Le premier chargement après une période sans visite prend environ
 5 s (l'API et la base se réveillent : 0 € au repos).
 
-🚧 **En construction** — phases 0 à 12 terminées (pipeline, modèles, API, appli, recos par le
-contenu, mise en ligne, PWA installable et lisible hors ligne : [/installer](https://tsuzuku-eight.vercel.app/installer)) ;
-phase 13 (Power BI) : vues SQL et guide prêts, tableau de bord en construction. Voir [docs/SPEC.md](docs/SPEC.md) pour le cahier des charges et
+🚧 **En construction** — phases 0 à 13 terminées (pipeline, modèles, API, appli, recos par le
+contenu, mise en ligne, PWA installable et lisible hors ligne : [/installer](https://tsuzuku-eight.vercel.app/installer),
+tableau de bord Power BI) ; prochaine : assistant IA. Voir [docs/SPEC.md](docs/SPEC.md) pour le cahier des charges et
 [docs/architecture.md](docs/architecture.md) pour l'architecture.
 
 ## Démarrage
@@ -213,8 +213,24 @@ Mise en place et dépannage : [docs/deploy.md](docs/deploy.md) ; choix :
 ## Power BI (phase 13)
 
 Tableau de bord en 6 pages (SPEC § 11) : vue d'ensemble, courbes de drop, studios et genres,
-saison en cours, modèles, activité Tsuzuku. Le dépôt fournit la couche de données, le `.pbix` se
-construit avec [powerbi/GUIDE.md](powerbi/GUIDE.md).
+saison en cours, modèles, activité Tsuzuku : [powerbi/tsuzuku.pbix](powerbi/tsuzuku.pbix),
+connecté à la base de production.
+
+![Courbe de drop de Toradora! : épisode critique 3 (corail), point de non-retour 11 (bleu)](powerbi/screenshots/02-courbes-drop.png)
+
+Les autres pages : [vue d'ensemble](powerbi/screenshots/01-vue-ensemble.png),
+[studios et genres](powerbi/screenshots/03-studios-genres.png),
+[saison en cours](powerbi/screenshots/04-saison.png) (vide tant que l'API Jikan est en panne),
+[modèles](powerbi/screenshots/05-modeles.png),
+[activité](powerbi/screenshots/06-activite.png) (vide sous 5 comptes, par anonymat).
+
+- **Rapport en code** : relations et mesures posées par l'API Tabular de Power BI Desktop,
+  pages écrites par [build_report.py](powerbi/build_report.py) au format PBIR (un JSON par
+  visuel). Le rapport se relit et se reconstruit ; [GUIDE.md](powerbi/GUIDE.md) le décrit
+  visuel par visuel.
+- **Classements corrigés d'un biais** : les listes sont figées en 2020 ; une série encore en
+  diffusion ne pouvait pas être terminée, son taux de drop frôlait 100 %. Seuls les animes sortis
+  avant 2020 et terminés par au moins 100 comptes sont classés.
 
 - **Schéma `bi`** : 15 vues, seule surface lue par Power BI (noms stables, définitions écrites
   une fois). Vues sur `catalog` et `mart` dans le pipeline

@@ -65,19 +65,21 @@ DEFINE
         IF ( HASONEVALUE ( anime_drop[media_id] ), SUM ( drop_curve[share] ) )
     MEASURE drop_curve[Part cumulée] =
         IF ( HASONEVALUE ( anime_drop[media_id] ), MAX ( drop_curve[cumulative_share] ) )
-    // Couleur des barres (mise en forme conditionnelle « valeur du champ ») : corail pour
-    // l'épisode critique, bleu pour le point de non-retour, gris sinon (DESIGN.md § 1.1). Toujours
-    // doublée d'un libellé : les deux couleurs ne se distinguent pas du gris par la couleur seule.
-    // (Comptage de lignes plutôt que MAX : MAX n'accepte pas les colonnes booléennes.)
-    MEASURE drop_curve[Couleur de barre] =
-        SWITCH (
-            TRUE (),
-            CALCULATE ( COUNTROWS ( drop_curve ), drop_curve[is_critical] = TRUE () ) > 0,
-                "#FF6B57",
-            CALCULATE ( COUNTROWS ( drop_curve ), drop_curve[is_point_of_no_return] = TRUE () ) > 0,
-                "#7DB4F0",
-            "#6E7182"
-        )
+    // Trois séries de colonnes empilées, une seule non vide par épisode : corail pour l'épisode
+    // critique, bleu pour le point de non-retour, gris sinon (DESIGN.md § 1.1). Chaque série a
+    // son nom dans la légende : la couleur n'est jamais le seul signal. (La couleur « par valeur
+    // de champ » n'est pas appliquée par le graphique combiné : constaté le 2026-12-04.)
+    // Comptage de lignes plutôt que MAX : MAX n'accepte pas les colonnes booléennes.
+    MEASURE drop_curve[Est critique] =
+        CALCULATE ( COUNTROWS ( drop_curve ), drop_curve[is_critical] = TRUE () ) > 0
+    MEASURE drop_curve[Est non-retour] =
+        CALCULATE ( COUNTROWS ( drop_curve ), drop_curve[is_point_of_no_return] = TRUE () ) > 0
+    MEASURE drop_curve[Drops : épisode critique] =
+        IF ( [Est critique], [Part des drops] )
+    MEASURE drop_curve[Drops : point de non-retour] =
+        IF ( NOT [Est critique] && [Est non-retour], [Part des drops] )
+    MEASURE drop_curve[Drops : autres épisodes] =
+        IF ( NOT [Est critique] && NOT [Est non-retour], [Part des drops] )
     MEASURE anime_drop[Phrase épisode critique] =
         VAR ep = [Épisode critique]
         RETURN

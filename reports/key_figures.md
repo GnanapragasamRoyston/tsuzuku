@@ -1,12 +1,12 @@
 # Chiffres clés — Tsuzuku
 
-Généré le 2026-11-28T20:03:22Z par `make figures`.
+Généré le 2026-12-04T13:00:41Z par `make figures`.
 Sources :
 - `reports/data_quality.json` (généré le 2026-11-16T11:16:43Z)
 - `reports/marts_summary.json` (généré le 2026-11-16T11:18:57Z)
 - `reports/drop_metrics.json` (généré le 2026-11-16T21:20:13Z)
 - `reports/reco_metrics.json` (généré le 2026-11-16T22:58:02Z)
-- `reports/powerbi_summary.json` (généré le 2026-11-28T20:03:09Z)
+- `reports/powerbi_summary.json` (généré le 2026-12-04T13:00:40Z)
 
 ## Données (phase 1)
 

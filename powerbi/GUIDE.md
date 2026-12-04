@@ -104,12 +104,13 @@ phrase qui dit ce qu'on y lit.
 ### Page 2 · Courbes de drop
 - **Segment** (slicer) sur `anime_drop[label]` (titre, plus l'année en cas d'homonyme), sélection
   unique, avec recherche ; sélection par défaut : Toradora!.
-- **Graphique en courbes et histogramme groupé** : axe X `drop_curve[episode]`, colonnes
-  `Part des drops`, ligne `Part cumulée`. Couleur des colonnes : Mise en forme → Colonnes →
-  **fx** → *Valeur du champ* → `Couleur de barre`.
+- **Graphique en courbes et histogramme empilé** : axe X `drop_curve[episode]` (type
+  catégoriel), colonnes `Drops : épisode critique` (corail), `Drops : point de non-retour` (bleu),
+  `Drops : autres épisodes` (gris), ligne `Part cumulée`. Une seule série est non vide par
+  épisode, donc chaque colonne a une seule couleur, et la légende nomme chaque série : la
+  couleur ne suffit jamais seule (DESIGN.md § 1.2). La couleur « par valeur de champ » (fx)
+  n'est pas appliquée par ce graphique combiné (constaté le 2026-12-04).
 - **Cartes** : `Épisode critique`, `Point de non-retour` ; **carte texte** : `Phrase épisode critique`.
-- **Légende écrite** sous le graphique : « Corail : épisode critique · Bleu : point de non-retour ».
-  La couleur ne suffit jamais seule (DESIGN.md § 1.2).
 - L'épisode 0 = lâché avant de commencer.
 
 ### Page 3 · Studios et genres
