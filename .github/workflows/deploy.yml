@@ -72,11 +72,15 @@ jobs:
             --set-env-vars "^@^CORS_ORIGINS=[\"${{ vars.FRONT_ORIGIN }}\"]"
       - name: Ingestion (jobs lancés par Cloud Scheduler)
         run: |
-          for task in jikan-daily anilist-weekly; do
+          # mal-daily lit aussi l'identifiant d'application MyAnimeList (ADR 017) ; anilist-weekly
+          # n'en a pas besoin et ne le reçoit pas.
+          for task in mal-daily anilist-weekly; do
+            secrets=DATABASE_URL=database-url:latest
+            [ "$task" = mal-daily ] && secrets="$secrets,MAL_CLIENT_ID=mal-client-id:latest"
             gcloud run jobs deploy "tsuzuku-$task" --quiet \
               --region "${{ vars.GCP_REGION }}" --image "$REGISTRY/ingest:$SHA" --args "$task" \
               --service-account "tsuzuku-ingest@${{ vars.GCP_PROJECT }}.iam.gserviceaccount.com" \
-              --set-secrets DATABASE_URL=database-url:latest \
+              --set-secrets "$secrets" \
               --max-retries 1 --task-timeout 1800s
           done
       - name: Test de fumée

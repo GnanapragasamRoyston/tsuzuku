@@ -48,7 +48,7 @@ class CriticalEpisodeOut(BaseModel):
 
 
 class DailyStatsOut(BaseModel):
-    """Dernier snapshot Jikan de l'œuvre (DAG jikan_daily_ingest, phase 6)."""
+    """Dernier relevé MyAnimeList de l'œuvre (DAG mal_daily_ingest, ADR 017)."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -68,7 +68,7 @@ class MediaDetail(MediaSummary):
     # Absents si l'œuvre n'a pas assez de drops pour un indicateur fiable (seuils du pipeline).
     critical: CriticalEpisodeOut | None = None
     drop_curve: list[DropCurvePoint] = []
-    # None tant que Jikan n'a rien fourni pour cette œuvre (panne connue depuis la phase 6).
+    # None tant qu'aucun relevé MyAnimeList n'existe pour cette œuvre (hors saison et watchlist).
     latest_stats: DailyStatsOut | None = None
 
 

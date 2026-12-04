@@ -139,11 +139,11 @@ def test_search_accepts_several_kinds(client, pg_url, catalog):
             conn.execute("DELETE FROM catalog.media WHERE id = ANY(%s)", (ids,))
 
 
-def test_media_detail_serves_the_latest_jikan_snapshot(client, catalog, pg_url):
+def test_media_detail_serves_the_latest_mal_snapshot(client, catalog, pg_url):
     import psycopg
 
     mid = catalog["anime"][1]
-    assert client.get(f"/media/{mid}").json()["latest_stats"] is None  # Jikan en panne : rien
+    assert client.get(f"/media/{mid}").json()["latest_stats"] is None  # aucun relevé : rien
     with psycopg.connect(pg_url, autocommit=True) as conn:
         for day, members in (("2026-11-01", 100), ("2026-11-02", 150)):
             conn.execute(

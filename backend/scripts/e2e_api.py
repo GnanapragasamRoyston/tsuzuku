@@ -17,7 +17,6 @@ import secrets
 import sys
 from pathlib import Path
 
-import httpx
 import psycopg
 import uvicorn
 import yaml
@@ -158,10 +157,9 @@ def main() -> None:
         # Relais de confiance comme en production (ADR 014), secret fourni par Playwright.
         proxy_secret=os.environ.get("E2E_PROXY_SECRET") or None,
     )
-    # Jikan simulé en panne (503 immédiat) : un test ne dépend jamais d'un service externe, et le
-    # repli de /trending (« Jikan ne répond pas ») est exercé à chaque lancement.
-    jikan_down = httpx.MockTransport(lambda request: httpx.Response(503))
-    app = create_app(settings, load_rules(settings.settings_file), jikan_transport=jikan_down)
+    # /trending ne lit que la base (ADR 017) : aucun relevé dans la base e2e, la section « saison
+    # en cours » affiche son message d'attente, sans aucun service externe.
+    app = create_app(settings, load_rules(settings.settings_file))
     print(f"API e2e prête sur http://127.0.0.1:{PORT} (base {DB_NAME})", flush=True)
     # Comme make api et l'image Docker : X-Forwarded-For ignoré (ADR 009).
     uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning", proxy_headers=False)

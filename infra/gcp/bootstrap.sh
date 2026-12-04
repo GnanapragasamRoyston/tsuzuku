@@ -2,7 +2,8 @@
 # Mise en place Google Cloud de Tsuzuku (phase 11, ADR 014). Idempotent : relançable sans risque.
 #
 #   PROJECT_ID=… bash infra/gcp/bootstrap.sh <étape>
-#   Étapes, dans l'ordre : base, budget, secrets, github, (1er déploiement), schedulers, monitoring
+#   Étapes, dans l'ordre : base, budget, secrets, mal_secret, github, (1er déploiement), schedulers,
+#   monitoring
 #
 # À BLANC par défaut (DRY_RUN=1) : chaque commande est affichée, rien n'est exécuté. Relancer avec
 # DRY_RUN=0 pour appliquer. Aucun secret n'est jamais affiché ni passé en argument de commande
@@ -107,14 +108,23 @@ github() {
   run gh variable set FRONT_ORIGIN --body "$FRONT_ORIGIN"
 }
 
+mal_secret() {  # identifiant d'application MyAnimeList (ADR 017), lu dans .env, jamais affiché
+  local value
+  value=$(sed -n 's/^MAL_CLIENT_ID=//p' .env 2>/dev/null | tr -d '\r\n')
+  [[ -n "$value" ]] || { echo "MAL_CLIENT_ID absent de .env" >&2; exit 1; }
+  printf '%s' "$value" | secret_from_stdin mal-client-id
+  run gcloud secrets add-iam-policy-binding mal-client-id \
+    --member "serviceAccount:$(sa tsuzuku-ingest)" --role roles/secretmanager.secretAccessor
+}
+
 schedulers() {  # après le premier déploiement (les jobs doivent exister)
-  for job in tsuzuku-jikan-daily tsuzuku-anilist-weekly; do
+  for job in tsuzuku-mal-daily tsuzuku-anilist-weekly; do
     run gcloud run jobs add-iam-policy-binding "$job" --region "$REGION" \
       --member "serviceAccount:$(sa tsuzuku-scheduler)" --role roles/run.invoker
   done
   local api="https://run.googleapis.com/v2/projects/$PROJECT_ID/locations/$REGION/jobs"
   # Mêmes horaires que les DAG Airflow (heure de Paris).
-  for spec in "tsuzuku-jikan-daily|0 6 * * *" "tsuzuku-anilist-weekly|0 5 * * 1"; do
+  for spec in "tsuzuku-mal-daily|0 6 * * *" "tsuzuku-anilist-weekly|0 5 * * 1"; do
     local job=${spec%%|*} cron=${spec#*|}
     exists gcloud scheduler jobs describe "$job" --location "$REGION" ||
       run gcloud scheduler jobs create http "$job" --location "$REGION" --schedule "$cron" \
@@ -150,7 +160,7 @@ monitoring() {
 }
 
 case "${1:-}" in
-  base | budget | secrets | github | schedulers | monitoring) "$1" ;;
-  *) echo "Usage : $0 base|budget|secrets|github|schedulers|monitoring" >&2; exit 2 ;;
+  base | budget | secrets | mal_secret | github | schedulers | monitoring) "$1" ;;
+  *) echo "Usage : $0 base|budget|secrets|mal_secret|github|schedulers|monitoring" >&2; exit 2 ;;
 esac
 [[ "$DRY_RUN" == "1" ]] && echo "(à blanc : rien n'a été exécuté ; DRY_RUN=0 pour appliquer)"

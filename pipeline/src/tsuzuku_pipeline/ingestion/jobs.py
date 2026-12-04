@@ -11,17 +11,19 @@ import dataclasses
 import datetime as dt
 import json
 import logging
+import os
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 import httpx
 import yaml
+from dotenv import load_dotenv
 
 from tsuzuku_pipeline.config import REPO_ROOT, require_section, resolve_path
 from tsuzuku_pipeline.db import loader
 from tsuzuku_pipeline.embeddings import queries as embedding_queries
-from tsuzuku_pipeline.ingestion import anilist_client, catalog_loader, jikan_client
+from tsuzuku_pipeline.ingestion import anilist_client, catalog_loader, mal_client
 from tsuzuku_pipeline.ingestion.catalog_loader import (
     ANILIST_SOURCE,
     JIKAN_SOURCE,
@@ -96,22 +98,48 @@ def watchlist_ids(path: Path | None = None) -> list[int]:
     return [int(e["mal_id"]) for e in doc.get("anime") or []]
 
 
-# --- Jikan : statistiques quotidiennes ---------------------------------------------------------
+# --- MyAnimeList : statistiques quotidiennes (ADR 017, remplace Jikan) -------------------------
+
+# Dossier des fichiers bruts. En base, la source garde sa valeur historique JIKAN_SOURCE
+# (« données MyAnimeList fraîches ») : la renommer demanderait de migrer des contraintes et des
+# lignes existantes pour aucun gain (ADR 017).
+MAL_RAW = "mal"
+
+
+def mal_client_id() -> str:
+    """Identifiant d'application MyAnimeList (MAL_CLIENT_ID) : environnement, sinon .env. Jamais
+    journalisé ni écrit dans les fichiers bruts."""
+    load_dotenv(REPO_ROOT / ".env", override=False)
+    client_id = (os.environ.get("MAL_CLIENT_ID") or "").strip()
+    if not client_id:
+        raise IngestionError(
+            "MAL_CLIENT_ID absent : crée un identifiant sur https://myanimelist.net/apiconfig et "
+            "mets-le dans .env (en production : secret mal-client-id)"
+        )
+    return client_id
+
+
+def _mal(cfg: dict[str, Any], transport: httpx.BaseTransport | None, sleep=None) -> PoliteClient:
+    kwargs = {"sleep": sleep} if sleep else {}
+    return PoliteClient(cfg["base_url"], timeout_s=cfg["timeout_s"],
+                        min_interval_s=cfg["min_interval_s"], max_retries=cfg["max_retries"],
+                        transport=transport, headers={"X-MAL-CLIENT-ID": mal_client_id()},
+                        follow_redirects=True, **kwargs)  # fmt: skip
 
 
 def _check_today(day: dt.date, today: dt.date | None, step: str) -> None:
-    """Jikan ne donne que l'état ACTUEL : collecter « pour hier » rangerait les chiffres
+    """L'API ne donne que l'état ACTUEL : collecter « pour hier » rangerait les chiffres
     d'aujourd'hui sous la date d'hier, en écrasant le vrai snapshot. On le refuse. Rejouer
     load ou quality_check pour une date passée reste possible (ils lisent les fichiers bruts)."""
     today = today or dt.datetime.now(dt.UTC).date()
     if day != today:
         raise IngestionError(
-            f"{step} pour le {day} refusé (nous sommes le {today}) : Jikan ne fournit que "
+            f"{step} pour le {day} refusé (nous sommes le {today}) : MyAnimeList ne fournit que "
             "l'état actuel ; rejoue load/quality_check à la place"
         )
 
 
-def jikan_collect(
+def mal_collect(
     settings: dict[str, Any],
     day: dt.date,
     transport=None,
@@ -119,79 +147,79 @@ def jikan_collect(
     watchlist: list[int] | None = None,
     today: dt.date | None = None,
 ) -> int:
-    """Saison en cours + watchlist → targets.json (fiches Jikan brutes)."""
+    """Saison en cours + watchlist → targets.json (fiches MyAnimeList brutes)."""
     _check_today(day, today, "collect")
-    cfg = require_section(settings, "ingestion")["jikan"]
-    with _client(cfg, cfg["base_url"], transport, sleep) as client:
+    cfg = require_section(settings, "ingestion")["mal"]
+    with _mal(cfg, transport, sleep) as client:
         # _in_season : appartenance à la saison, enregistrée avec les stats (filtre de /trending).
-        items = [{**i, "_in_season": True}
-                 for i in jikan_client.season_now(client, cfg["max_season_pages"])]  # fmt: skip
-        seen = {int(i["mal_id"]) for i in items}
+        items = [{**i, "_in_season": True} for i in mal_client.season(
+            client, day, cfg["season_page_size"], cfg["max_season_pages"])]  # fmt: skip
+        seen = {int(i["id"]) for i in items}
         for mal_id in watchlist if watchlist is not None else watchlist_ids():
             if mal_id in seen:
                 continue
             try:
-                item = jikan_client.anime(client, mal_id)
+                item = mal_client.anime(client, mal_id)
             except HttpError as exc:
                 logger.warning("Watchlist : anime %d indisponible (%s)", mal_id, exc)
                 continue
-            if item and not jikan_client.is_adult(item):
+            if item and not mal_client.is_adult(item):
                 items.append({**item, "_in_season": False})
                 seen.add(mal_id)
     if not items:
-        raise IngestionError("Jikan : aucune œuvre à suivre (saison vide ?)")
-    _write(raw_dir(settings, JIKAN_SOURCE, day) / "targets.json", items)
-    logger.info("Jikan : %d animes à suivre", len(items))
+        raise IngestionError("MyAnimeList : aucune œuvre à suivre (saison vide ?)")
+    _write(raw_dir(settings, MAL_RAW, day) / "targets.json", items)
+    logger.info("MyAnimeList : %d animes à suivre", len(items))
     return len(items)
 
 
-def jikan_fetch_stats(settings: dict[str, Any], day: dt.date, transport=None, sleep=None,
-                      today: dt.date | None = None) -> dict[str, int]:  # fmt: skip
+def mal_fetch_stats(settings: dict[str, Any], day: dt.date, transport=None, sleep=None,
+                    today: dt.date | None = None) -> dict[str, int]:  # fmt: skip
     """Statistiques de chaque anime → stats.json.
 
-    Un échec isolé est noté ; l'anime garde une ligne avec score et membres (lus dans sa fiche)
-    sans le détail par statut, pour rester dans le snapshot du jour. Dès que les échecs dépassent
-    `max_failure_share`, on s'arrête : inutile d'enchaîner des heures de retries si Jikan tombe.
+    Un échec isolé est noté ; l'anime garde une ligne avec score et membres (lus dans la liste de
+    la saison) sans le détail par statut, pour rester dans le snapshot du jour. Dès que les échecs
+    dépassent `max_failure_share`, on s'arrête : inutile d'enchaîner des retries si l'API tombe.
     """
     _check_today(day, today, "fetch_stats")
-    cfg = require_section(settings, "ingestion")["jikan"]
-    folder = raw_dir(settings, JIKAN_SOURCE, day)
+    cfg = require_section(settings, "ingestion")["mal"]
+    folder = raw_dir(settings, MAL_RAW, day)
     targets = _read(folder / "targets.json")
     max_failures = cfg["max_failure_share"] * len(targets)
     stats, failures = [], []
-    with _client(cfg, cfg["base_url"], transport, sleep) as client:
+    with _mal(cfg, transport, sleep) as client:
         for item in targets:
             try:
-                stats.append(dataclasses.asdict(jikan_client.statistics(client, item)))
+                stats.append(dataclasses.asdict(mal_client.statistics(client, item)))
             except (HttpError, KeyError, TypeError, ValueError) as exc:
-                failures.append({"mal_id": item.get("mal_id"), "error": str(exc)})
-                stats.append(dataclasses.asdict(jikan_client.summary_stats(item)))
+                failures.append({"mal_id": item.get("id"), "error": str(exc)})
+                stats.append(dataclasses.asdict(mal_client.summary_stats(item)))
                 if len(failures) > max_failures:
                     break
     _write(folder / "stats.json", {"stats": stats, "failures": failures})
-    logger.info("Jikan : %d lignes, %d échecs sur %d animes", len(stats), len(failures),
+    logger.info("MyAnimeList : %d lignes, %d échecs sur %d animes", len(stats), len(failures),
                 len(targets))  # fmt: skip
     if len(failures) > max_failures:
-        # Au-delà du seuil, ce n'est plus « un échec isolé » : Jikan ou notre code a un problème.
+        # Au-delà du seuil, ce n'est plus « un échec isolé » : l'API ou notre code a un problème.
         raise IngestionError(
-            f"Jikan : {len(failures)} échecs sur {len(targets)} animes, au-delà du seuil "
+            f"MyAnimeList : {len(failures)} échecs sur {len(targets)} animes, au-delà du seuil "
             f"de {cfg['max_failure_share']:.0%}"
         )
     return {"stats": len(stats), "failures": len(failures)}
 
 
-def jikan_load(settings: dict[str, Any], day: dt.date, conn=None) -> dict[str, int]:
-    folder = raw_dir(settings, JIKAN_SOURCE, day)
+def mal_load(settings: dict[str, Any], day: dt.date, conn=None) -> dict[str, int]:
+    folder = raw_dir(settings, MAL_RAW, day)
     targets = _read(folder / "targets.json")
     stats = [StatsRecord(**s) for s in _read(folder / "stats.json")["stats"]]
     with _connection(conn) as c:
-        ids = upsert_jikan_anime(c, [jikan_client.media_record(i) for i in targets])
+        ids = upsert_jikan_anime(c, [mal_client.media_record(i) for i in targets])
         n = upsert_daily_stats(c, day, stats, ids)
     return {"media": len(ids), "stats_rows": n}
 
 
-def jikan_quality(settings: dict[str, Any], day: dt.date, conn=None) -> dict[str, Any]:
-    folder = raw_dir(settings, JIKAN_SOURCE, day)
+def mal_quality(settings: dict[str, Any], day: dt.date, conn=None) -> dict[str, Any]:
+    folder = raw_dir(settings, MAL_RAW, day)
     fetched = _read(folder / "stats.json")
     targets = _read(folder / "targets.json")
     with _connection(conn) as c:
@@ -206,17 +234,17 @@ def jikan_quality(settings: dict[str, Any], day: dt.date, conn=None) -> dict[str
         "all_fetched_stats_loaded": rows >= len(fetched["stats"]),
         "no_negative_counts": negatives == 0,
         # Défense en profondeur : aucune fiche adulte dans ce qui a été chargé.
-        "no_adult_content": not any(jikan_client.is_adult(i) for i in targets),
+        "no_adult_content": not any(mal_client.is_adult(i) for i in targets),
     }
     report = {
-        "dag": "jikan_daily_ingest", "snapshot_date": day.isoformat(),
+        "dag": "mal_daily_ingest", "snapshot_date": day.isoformat(),
         "targets": len(targets), "stats_fetched": len(fetched["stats"]),
         "failures": fetched["failures"], "rows_for_day": rows, "checks": checks,
         "ok": all(checks.values()),
     }  # fmt: skip
-    _report(settings, "jikan", day, report)
+    _report(settings, "mal", day, report)
     if not report["ok"]:
-        raise IngestionError(f"Contrôle qualité Jikan en échec : {checks}")
+        raise IngestionError(f"Contrôle qualité MyAnimeList en échec : {checks}")
     return report
 
 

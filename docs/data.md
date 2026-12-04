@@ -74,5 +74,5 @@ vérifie que chaque paire existe dans `animelist` (`consistency`).
 `synopsis(anime_id, synopsis)` (colonne `sypnopsis` renommée) ; `watching_status(status, description)`.
 
 ## Limites connues
-- Instantané figé de début 2020 : aucune œuvre récente (Jikan/AniList prendront le relais).
+- Instantané figé de début 2020 : aucune œuvre récente (API officielle MyAnimeList et AniList prennent le relais, ADR 017).
 - Un rating `Unknown` n'exclut pas l'œuvre (aucune preuve qu'elle est adulte) : le rapport en donne le nombre.

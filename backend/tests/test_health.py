@@ -66,7 +66,5 @@ def test_database_down_gives_503_not_500(make_client):
     assert client.get("/health").json()["database"] == "unavailable"
     resp = client.get("/media/search", params={"q": "anime"})
     assert resp.status_code == 503 and resp.json() == {"detail": "Base de données indisponible"}
-    # La saison en cours reste servie, seulement sans lien vers le catalogue.
-    trending = client.get("/trending")
-    assert trending.status_code == 200
-    assert all(i["media_id"] is None for i in trending.json()["items"])
+    # La saison en cours vient de la base (ADR 017) : base en panne → 503 clair, pas une 500.
+    assert client.get("/trending").status_code == 503

@@ -115,7 +115,7 @@ airflow-keys: ## [phase 6] Ajoute à .env les secrets d'Airflow manquants (sans 
 
 airflow-up: ## [phase 6] Construit et lance Airflow (webserver + scheduler) dans Docker
 	@for v in $(AIRFLOW_VARS); do grep -q "^$$v=." .env || { echo "$$v absent de .env : lance make airflow-keys"; exit 1; }; done
-	mkdir -p data/raw/jikan data/raw/anilist reports/ingestion
+	mkdir -p data/raw/mal data/raw/anilist reports/ingestion
 	$(AIRFLOW) up -d --build --wait airflow-webserver airflow-scheduler
 
 airflow-down: ## Arrête Airflow (la base et l'API ne sont pas touchées)
@@ -131,7 +131,7 @@ airflow-test: ## [phase 6] Vérifie dans l'image que les DAG se chargent sans er
 		&& python -m pytest -q -p no:cacheprovider /opt/tsuzuku/dagtests"
 
 # Déclencher un DAG tout de suite : make airflow-trigger DAG=anilist_catalog_sync
-airflow-trigger: ## [phase 6] Déclenche un DAG (DAG=jikan_daily_ingest ou anilist_catalog_sync)
+airflow-trigger: ## [phase 6] Déclenche un DAG (DAG=mal_daily_ingest ou anilist_catalog_sync)
 	$(AIRFLOW) exec airflow-scheduler airflow dags trigger $(DAG)
 
 # --- Front (phase 8) ---------------------------------------------------------

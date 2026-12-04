@@ -106,7 +106,7 @@ http://localhost:8000/docs
 | GET | `/health/ready` | disponibilité : 503 si la base ou un modèle manque |
 | GET | `/media/search?q=…` | recherche par titre (filtre `kind` facultatif) |
 | GET | `/media/{media_id}` | fiche d'une œuvre : genres, épisode critique, courbe de drop |
-| GET | `/trending` | saison en cours (snapshot Jikan du jour en base, depuis la phase 6), reliée au catalogue |
+| GET | `/trending` | saison en cours (dernier relevé MyAnimeList en base, ADR 017), reliée au catalogue |
 | POST | `/demo/recommendations` | recommandations à partir de titres aimés |
 | POST | `/demo/drop-risk` | risque de drop d'une œuvre à partir de la liste de l'utilisateur |
 
@@ -220,7 +220,7 @@ connecté à la base de production.
 
 Les autres pages : [vue d'ensemble](powerbi/screenshots/01-vue-ensemble.png),
 [studios et genres](powerbi/screenshots/03-studios-genres.png),
-[saison en cours](powerbi/screenshots/04-saison.png) (vide tant que l'API Jikan est en panne),
+[saison en cours](powerbi/screenshots/04-saison.png) (capture prise avant le 1er relevé MyAnimeList),
 [modèles](powerbi/screenshots/05-modeles.png),
 [activité](powerbi/screenshots/06-activite.png) (vide sous 5 comptes, par anonymat).
 
@@ -270,12 +270,12 @@ Lancer un DAG sans attendre son planning : `make airflow-trigger DAG=anilist_cat
 
 | DAG | Planning | Tâches | Sortie |
 |---|---|---|---|
-| `jikan_daily_ingest` | tous les jours, 06:00 UTC | `collect` → `fetch_stats` → `load` → `quality_check` | stats MAL de la saison en cours + watchlist → `catalog.media_daily_stats` |
+| `mal_daily_ingest` | tous les jours, 06:00 UTC | `collect` → `fetch_stats` → `load` → `quality_check` | stats MAL de la saison en cours + watchlist → `catalog.media_daily_stats` |
 | `anilist_catalog_sync` | le lundi, 05:00 UTC | `fetch_pages` → `load` → `quality_check` | 5 000 titres les plus populaires (manga, manhwa, manhua) → `catalog.media`, genres, tags |
 
 Principes : réponses brutes écrites d'abord dans `data/raw/<source>/<date>/` (une tâche se relance
 seule, sans rappeler l'API) ; upserts idempotents (relancer ne crée aucun doublon) ; limites de
-débit respectées (1 requête/s pour Jikan, 2,1 s entre deux appels AniList, retries avec
+débit respectées (1 requête/s pour MyAnimeList, 2,1 s entre deux appels AniList, retries avec
 `Retry-After`) ; contrôle qualité et rapport JSON à chaque exécution (`reports/ingestion/`) ; les
 colonnes du dataset 2020 utilisées par le modèle de drop ne sont jamais modifiées.
 
@@ -285,14 +285,15 @@ la 1re exécution). Catalogue final : 3 715 mangas, 1 103 manhwas et 182 manhuas
 (36 233 liens œuvre-tag). Une relance sur le même intervalle a donné 0 insertion et 5 000 mises à
 jour : l'upsert est bien idempotent.
 
-**Jikan** était injoignable pendant toute la phase (aussi hors de la machine) : lors de sa 1re
-exécution, la tâche `collect` a échoué à ses 2 premiers essais par timeout (mesure
-`jikan_first_run`). Le DAG est testé avec des réponses simulées ; sa
-1re exécution réelle reste à faire au retour de Jikan.
+**MyAnimeList à la place de Jikan** ([ADR 017](docs/decisions/017-api-officielle-myanimelist.md)) :
+l'API bénévole Jikan, prévue au départ, n'acceptait plus aucune connexion (ni de chez Royston, ni
+depuis Google Cloud ; mesure `jikan_first_run` de la phase 6, puis échecs quotidiens du job de
+production). Le job lit maintenant l'API officielle MyAnimeList (identifiant d'application, même
+source que le dataset d'entraînement).
 
-`/trending` lit désormais le snapshot du DAG en base (`catalog.media_daily_stats`, animes de la
-saison). L'appel direct à Jikan ne sert plus qu'en repli, si le snapshot manque ou a plus de
-2 jours (`api.trending_max_age_days`).
+`/trending` sert le dernier relevé en base (`catalog.media_daily_stats`, animes de la saison),
+daté, marqué « ancien » au-delà de 2 jours (`api.trending_max_age_days`) ; plus aucun appel
+externe pendant une requête.
 
 Choix et limites : [ADR 007](docs/decisions/007-airflow-ingestion.md).
 

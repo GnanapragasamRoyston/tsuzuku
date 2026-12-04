@@ -1,10 +1,13 @@
-"""Chargement Postgres des données fraîches (Jikan, AniList) dans le schéma catalog.
+"""Chargement Postgres des données fraîches (MyAnimeList, AniList) dans le schéma catalog.
+
+La source « jikan » (JIKAN_SOURCE, upsert_jikan_anime) garde son nom historique : elle désigne
+les données MyAnimeList fraîches, lues via l'API officielle depuis l'ADR 017.
 
 Règles :
 - une transaction par chargement (rien de partiel visible par l'API ou Power BI) ;
 - upserts idempotents : relancer un DAG pour la même date ne crée aucun doublon ;
 - les lignes du dataset 2020 (data_source = 'mal_kaggle_2020') servent de features au modèle de
-  drop : Jikan n'y complète QUE la couverture et le statut de diffusion, jamais les colonnes
+  drop : MyAnimeList n'y complète QUE la couverture et le statut de diffusion, jamais les colonnes
   utilisées comme features (format, épisodes, studios…) ;
 - aucune œuvre n'est supprimée : les listes des utilisateurs (phase 7) pointeront dessus.
 """

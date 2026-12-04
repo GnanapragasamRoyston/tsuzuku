@@ -78,7 +78,8 @@ def drop_risk(
     listed = catalog_service.media_by_ids(session, [e.media_id for e in entries])
     infos = catalog_service.anime_infos(session, [target, *listed.values()])
     if target.mal_id not in infos:
-        # Anime ajouté après le dataset (Jikan, AniList) : le modèle n'a jamais vu ses features.
+        # Anime ajouté après le dataset (MyAnimeList, AniList) : le modèle n'a jamais vu ses
+        # features.
         # Un chiffre serait calculé sur des valeurs vides : on ne l'affiche pas.
         return {**base, "status": "insufficient_data",
                 "message": "Œuvre plus récente que les données d'entraînement (2020) : pas "

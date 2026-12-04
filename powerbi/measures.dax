@@ -121,7 +121,7 @@ DEFINE
             SUM ( retention_by_genre[nb_dropped] ) + SUM ( retention_by_genre[nb_completed] )
         )
 
-    // --- Page 4 · Saison en cours (Jikan) ----------------------------------------------------
+    // --- Page 4 · Saison en cours (MyAnimeList, ADR 017) -------------------------------------
     MEASURE daily_stats[Membres] = SUM ( daily_stats[members] )
     MEASURE daily_stats[Lâchés (MAL)] = SUM ( daily_stats[dropped] )
     MEASURE daily_stats[Dernier jour] = MAX ( daily_stats[snapshot_date] )
@@ -144,7 +144,7 @@ DEFINE
     MEASURE daily_stats[Message saison vide] =
         IF (
             ISBLANK ( [Dernier jour] ),
-            "Pas encore de données : l'API Jikan est en panne. La page se remplira toute seule.",
+            "Pas encore de relevé MyAnimeList : la page se remplit avec le job quotidien.",
             ""
         )
 

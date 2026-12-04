@@ -124,7 +124,7 @@ async function Fiche({ params }: { params: Params }) {
         )}
         <p className="text-small text-ink-2">
           {critical && "Taux de drop : lâchés / (lâchés + terminés), données MyAnimeList 2020. "}
-          {stats && `Note et membres : Jikan, relevé du ${new Date(stats.snapshot_date).toLocaleDateString("fr-FR", { timeZone: "UTC" })}.`}
+          {stats && `Note et membres : MyAnimeList, relevé du ${new Date(stats.snapshot_date).toLocaleDateString("fr-FR", { timeZone: "UTC" })}.`}
         </p>
       </Section>
 

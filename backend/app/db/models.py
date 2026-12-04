@@ -61,7 +61,7 @@ class MediaGenre(Base):
 
 
 class MediaDailyStats(Base):
-    """Snapshot quotidien d'une œuvre (DAG jikan_daily_ingest, phase 6)."""
+    """Snapshot quotidien d'une œuvre (DAG mal_daily_ingest, ADR 017)."""
 
     __tablename__ = "media_daily_stats"
     __table_args__ = {"schema": "catalog"}

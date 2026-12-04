@@ -112,7 +112,7 @@ SELECT studio, nb_anime, nb_completed, nb_dropped, drop_rate, completion_rate,
        median_drop_progress
 FROM mart.retention_by_studio;
 
--- Saison en cours (page 4) : une ligne par œuvre et par jour (DAG jikan_daily_ingest).
+-- Saison en cours (page 4) : une ligne par œuvre et par jour (DAG mal_daily_ingest, ADR 017).
 CREATE OR REPLACE VIEW bi.daily_stats AS
 SELECT s.snapshot_date, s.media_id, m.title, m.kind, s.in_season, s.score, s.members,
        s.watching, s.completed, s.on_hold, s.dropped, s.plan_to_watch

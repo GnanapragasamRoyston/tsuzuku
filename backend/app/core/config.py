@@ -18,14 +18,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
-class JikanSettings(BaseModel):
-    base_url: str
-    timeout_s: float = Field(gt=0)
-    max_retries: int = Field(ge=0)
-    cache_seconds: int = Field(ge=0)
-    failure_backoff_s: int = Field(ge=0)
-
-
 class RateLimit(BaseModel):
     max_attempts: int = Field(ge=1)
     window_s: int = Field(ge=1)
@@ -62,7 +54,6 @@ class ApiRules(BaseModel):
     content_popularity_beta: float = Field(ge=0)
     similar_default_k: int = Field(ge=1)
     similar_max_k: int = Field(ge=1)
-    jikan: JikanSettings
     auth: AuthRules
 
 

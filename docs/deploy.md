@@ -21,6 +21,7 @@ bash infra/gcp/bootstrap.sh base            # affiche les commandes
 DRY_RUN=0 bash infra/gcp/bootstrap.sh base  # les exécute
 DRY_RUN=0 bash infra/gcp/bootstrap.sh budget    # alerte e-mail à 50, 90, 100 % de 5 €
 DRY_RUN=0 bash infra/gcp/bootstrap.sh secrets   # URL Neon saisie masquée ; JWT et relais générés
+DRY_RUN=0 bash infra/gcp/bootstrap.sh mal_secret  # MAL_CLIENT_ID lu dans .env (ADR 017)
 DRY_RUN=0 bash infra/gcp/bootstrap.sh github    # variables du dépôt pour deploy.yml
 ```
 
@@ -43,7 +44,13 @@ Pousser sur `main` (ou lancer `deploy` à la main dans l'onglet Actions), puis :
 DRY_RUN=0 bash infra/gcp/bootstrap.sh schedulers   # ingestion quotidienne et hebdomadaire
 DRY_RUN=0 bash infra/gcp/bootstrap.sh monitoring   # sonde /health/ready toutes les 15 min
 bash infra/gcp/uptime_alert.sh                      # e-mail si la sonde échoue (5 min)
+bash infra/gcp/job_alert.sh                         # e-mail si un job d'ingestion échoue
 ```
+
+Passage de Jikan à MyAnimeList (ADR 017, 2026-12-04), une seule fois : `mal_secret`, déploiement
+(crée `tsuzuku-mal-daily`), `schedulers`, `job_alert.sh`, puis suppression de l'ancien job et de
+son planificateur (`gcloud scheduler jobs delete tsuzuku-jikan-daily` et
+`gcloud run jobs delete tsuzuku-jikan-daily`, région europe-west3).
 
 
 ## 5. Power BI (phase 13, ADR 016)

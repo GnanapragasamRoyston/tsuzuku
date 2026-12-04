@@ -50,7 +50,7 @@ Dans le navigateur, cocher les **15 vues du schéma `bi`**, puis **Charger** :
 | `anime_segment`, `segment_retention` | 3 | Isekai / Shounen / Autres (un anime peut être dans deux segments) |
 | `drop_curve` | 2 | part des drops à chaque épisode, marqueurs critique et non-retour |
 | `retention_by_genre`, `retention_by_studio` | 3 | rétention calculée par Spark (mart) |
-| `daily_stats` | 4 | statistiques quotidiennes Jikan (vide tant que Jikan est en panne) |
+| `daily_stats` | 4 | statistiques quotidiennes MyAnimeList (job `mal-daily`, ADR 017) |
 | `model_metrics` | 5 | métriques des modèles, une ligne par (entraînement, métrique) |
 | `app_totals`, `app_signups_weekly`, `app_status_counts`, `app_top_added`, `app_declared_drops` | 6 | activité des comptes, agrégée et anonyme |
 
@@ -167,7 +167,8 @@ phrase qui dit ce qu'on y lit.
 ## Limites connues
 - Données d'interactions MyAnimeList arrêtées en 2020 : les animes récents n'ont pas de courbe
   de drop.
-- Page 4 vide tant que l'API Jikan est en panne (depuis la phase 6).
+- Page 4 : se remplit au fil des relevés quotidiens MyAnimeList (ADR 017) ; une courbe n'a de
+  sens qu'après plusieurs jours de relevés.
 - Page 6 vide sous 5 comptes (anonymat).
 - `retention_by_genre` et `retention_by_studio` viennent de Spark (tous les animes avec au moins un
   statut lâché ou terminé, seuils de `settings.yaml`) ; les segments de la page 3 portent sur les

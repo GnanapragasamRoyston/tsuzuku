@@ -1,4 +1,4 @@
-"""Dépendances FastAPI : accès à l'état chargé au démarrage (règles, modèles, client Jikan),
+"""Dépendances FastAPI : accès à l'état chargé au démarrage (règles, modèles, authentification),
 et compte connecté (phase 7)."""
 
 from dataclasses import dataclass
@@ -7,7 +7,6 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
-from app.clients.jikan import JikanClient
 from app.core.config import ApiRules, AuthRules
 from app.core.rate_limit import SlidingWindowLimiter
 from app.core.security import COOKIE_NAME, InvalidToken, PasswordHasher, decode_token
@@ -98,7 +97,3 @@ def get_drop_engine(request: Request) -> DropEngine:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
                             "Modèle de risque de drop indisponible")  # fmt: skip
     return engine
-
-
-def get_jikan(request: Request) -> JikanClient:
-    return request.app.state.jikan

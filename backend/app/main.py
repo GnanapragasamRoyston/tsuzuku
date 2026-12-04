@@ -10,7 +10,6 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-import httpx
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -21,7 +20,6 @@ from tsuzuku_ml.artifacts import check_reco_parity, load_drop_model, load_reco_m
 
 from app.api.deps import AuthState
 from app.api.routes import auth, demo, health, me, media, trending, users
-from app.clients.jikan import JikanClient
 from app.core.config import ApiRules, Settings, get_settings, load_rules
 from app.core.model_store import download_models
 from app.core.trusted_proxy import TrustedProxyMiddleware
@@ -97,12 +95,11 @@ async def _invalid_request(request: Request, exc: RequestValidationError) -> JSO
 def create_app(
     settings: Settings | None = None,
     rules: ApiRules | None = None,
-    jikan_transport: httpx.BaseTransport | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     rules = rules or load_rules(settings.settings_file)
-    # uvicorn ne configure que ses propres loggers : sans ça, « Modèle chargé » ou « Jikan
-    # indisponible » n'apparaîtraient pas dans `docker logs`. Sans effet si déjà configuré.
+    # uvicorn ne configure que ses propres loggers : sans ça, « Modèle chargé » ou « Relevé de
+    # la saison illisible » n'apparaîtraient pas dans `docker logs`. Sans effet si déjà configuré.
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s | %(message)s"
     )
@@ -113,10 +110,8 @@ def create_app(
         app.state.rules = rules
         app.state.sessionmaker = make_sessionmaker(engine)
         app.state.reco, app.state.drop = _load_models(settings, rules)
-        app.state.jikan = JikanClient(rules.jikan, transport=jikan_transport)
         app.state.auth = _auth_state(settings, rules)
         yield
-        app.state.jikan.close()
         engine.dispose()
 
     app = FastAPI(

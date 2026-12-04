@@ -3,7 +3,7 @@
 - `covers`, `covers-report` : make covers, make covers-report (remplissage, dépannage) ;
 - `anime-tags` : make anime-tags, tags AniList des animes du mart (ponctuel, phase 13 : les
   animes du mart viennent tous du dataset 2020, aucun nouveau n'y entre chaque semaine) ;
-- `jikan-daily`, `anilist-weekly` : production (Cloud Run Job lancé par Cloud Scheduler, ADR 014),
+- `mal-daily`, `anilist-weekly` : production (Cloud Run Job lancé par Cloud Scheduler, ADR 014),
   mêmes tâches et même ordre que les DAG Airflow, qui restent l'orchestrateur de dev et de démo.
 """
 
@@ -16,11 +16,11 @@ from tsuzuku_pipeline.config import load_settings
 from tsuzuku_pipeline.ingestion import covers_report, jobs
 
 CHAINS = {
-    "jikan-daily": (
-        ("collect", jobs.jikan_collect),
-        ("fetch_stats", jobs.jikan_fetch_stats),
-        ("load", jobs.jikan_load),
-        ("quality_check", jobs.jikan_quality),
+    "mal-daily": (
+        ("collect", jobs.mal_collect),
+        ("fetch_stats", jobs.mal_fetch_stats),
+        ("load", jobs.mal_load),
+        ("quality_check", jobs.mal_quality),
     ),
     "anilist-weekly": (
         ("fetch_pages", jobs.anilist_fetch),
@@ -46,7 +46,7 @@ def main(argv: list[str] | None = None) -> None:
         "task",
         choices=["covers", "covers-report", "anime-tags", *CHAINS],
         help="covers, covers-report, anime-tags (ponctuel) ; "
-        "jikan-daily, anilist-weekly (production)",
+        "mal-daily, anilist-weekly (production)",
     )
     parser.add_argument(
         "--include-small",

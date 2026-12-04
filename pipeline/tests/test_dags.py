@@ -13,7 +13,7 @@ from airflow.models import DagBag  # noqa: E402
 
 # Dossier des DAG configuré dans Airflow (dans l'image : /opt/airflow/dags, où ils sont montés).
 DAGS_DIR = conf.get("core", "dags_folder")
-EXPECTED = {"jikan_daily_ingest", "anilist_catalog_sync"}
+EXPECTED = {"mal_daily_ingest", "anilist_catalog_sync"}
 
 
 @pytest.fixture(scope="module")
@@ -29,7 +29,7 @@ def test_no_import_errors_and_both_dags_found(dagbag):
 
 
 @pytest.mark.parametrize(("dag_id", "tasks", "schedule"), [
-    ("jikan_daily_ingest", ["collect", "fetch_stats", "load", "quality_check"], "0 6 * * *"),
+    ("mal_daily_ingest", ["collect", "fetch_stats", "load", "quality_check"], "0 6 * * *"),
     ("anilist_catalog_sync", ["fetch_pages", "load", "quality_check", "anime_covers"],
      "0 5 * * 1"),
 ])  # fmt: skip

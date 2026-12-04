@@ -44,7 +44,7 @@ export interface MediaDetail extends MediaSummary {
   genres: string[];
   critical: CriticalEpisode | null;
   drop_curve: { episode: number; nb_drops: number; cumulative_share: number }[];
-  /** Dernier snapshot Jikan ; null tant que Jikan n'a rien fourni (panne depuis la phase 6). */
+  /** Dernier relevé MyAnimeList (ADR 017) ; null hors saison en cours et watchlist. */
   latest_stats: { snapshot_date: string; score: number | null; members: number | null } | null;
 }
 
@@ -132,7 +132,7 @@ interface TrendingItem {
 
 export interface TrendingResponse {
   source: string;
-  origin: "database" | "live";
+  /** Date du relevé quotidien servi (AAAA-MM-JJ). */
   fetched_at: string;
   stale: boolean;
   items: TrendingItem[];

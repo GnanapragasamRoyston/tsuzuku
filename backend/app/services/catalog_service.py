@@ -13,7 +13,7 @@ from tsuzuku_ml.drop_features import AnimeInfo
 from app.db.models import CriticalEpisode, DropCurve, Genre, Media, MediaDailyStats, MediaGenre
 
 # Seules les œuvres du dataset d'entraînement ont des features comparables à l'entraînement :
-# une œuvre ajoutée plus tard (Jikan, AniList) n'existait pas pour le modèle de drop.
+# une œuvre ajoutée plus tard (MyAnimeList, AniList) n'existait pas pour le modèle de drop.
 TRAINING_SOURCE = "mal_kaggle_2020"
 
 

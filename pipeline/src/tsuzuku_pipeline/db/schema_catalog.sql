@@ -132,7 +132,8 @@ CREATE TABLE IF NOT EXISTS catalog.media_embedding (
     updated_at timestamptz NOT NULL DEFAULT now()
 );
 
--- Statistiques quotidiennes (DAG jikan_daily_ingest, phase 6) : une ligne par œuvre et par jour.
+-- Statistiques quotidiennes (DAG mal_daily_ingest, ADR 017) : une ligne par œuvre et par jour.
+-- La valeur de source 'jikan' est historique : elle désigne les données MyAnimeList fraîches.
 -- Clé (date, œuvre) : relancer le DAG le même jour met la ligne à jour au lieu de la doubler.
 CREATE TABLE IF NOT EXISTS catalog.media_daily_stats (
     snapshot_date date    NOT NULL,
@@ -153,7 +154,7 @@ CREATE INDEX IF NOT EXISTS media_daily_stats_media_idx
     ON catalog.media_daily_stats (media_id, snapshot_date);
 
 -- in_season : l'anime faisait partie de la saison en cours (/seasons/now) ce jour-là, par opposition
--- aux animes de la watchlist. /trending filtre dessus, comme son repli en direct sur Jikan.
+-- aux animes de la watchlist. /trending filtre dessus.
 -- Ajout conditionnel (colonne arrivée après la 1re version de la table), sans verrou inutile.
 DO $$
 BEGIN

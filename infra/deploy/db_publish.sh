@@ -49,7 +49,7 @@ docker run --rm -e DATABASE_URL="$TARGET_DATABASE_URL" --entrypoint python \
 
 echo "2/2 Copie des données (une seule transaction)…"
 {
-  # Historique quotidien de la PRODUCTION (job jikan-daily) mis de côté par clé naturelle
+  # Historique quotidien de la PRODUCTION (job mal-daily, ADR 017) mis de côté par clé naturelle
   # (type + identifiant MAL), puis remis après le rechargement : le vidage en cascade ne le perd pas.
   echo "CREATE TEMP TABLE keep_stats AS SELECT s.*, m.kind AS k_kind, m.mal_id AS k_mal"
   echo "  FROM catalog.media_daily_stats s JOIN catalog.media m ON m.id = s.media_id"

@@ -1,12 +1,14 @@
-"""Client HTTP poli pour les API publiques (Jikan, AniList) : débit limité, retries, backoff.
+"""Client HTTP poli pour les API publiques (MyAnimeList, AniList) : débit limité, retries, backoff.
 
-- Débit : au moins `min_interval_s` entre deux appels (Jikan : 1 req/s ; AniList : sous 30/min).
+- Débit : au moins `min_interval_s` entre deux appels (MyAnimeList : 1 req/s ; AniList : sous
+  30/min).
 - Retries sur erreur réseau, 429 et 5xx, avec attente croissante (2^n s, plafonnée) ; l'en-tête
   Retry-After, s'il est fourni, prime.
 - AniList annonce son quota restant (X-RateLimit-Remaining) et l'heure de remise à zéro
   (X-RateLimit-Reset) : à 0, on attend la remise à zéro AVANT d'appeler, plutôt que de
   provoquer un 429.
-- Aucune information identifiante n'est envoyée (User-Agent par défaut de httpx).
+- Aucune information sur Royston ou les utilisateurs n'est envoyée (User-Agent par défaut de
+  httpx) ; seul l'identifiant de l'APPLICATION part, quand l'API l'exige (`headers`, MyAnimeList).
 Les fonctions d'attente et d'horloge sont injectables : les tests ne dorment pas.
 """
 
@@ -21,6 +23,7 @@ logger = logging.getLogger("tsuzuku_pipeline.ingestion")
 
 RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
 MAX_WAIT_S = 60.0
+MAX_REDIRECTS = 3
 
 
 class HttpError(Exception):
@@ -42,8 +45,17 @@ class PoliteClient:
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
         wall_clock: Callable[[], float] = time.time,
+        headers: dict[str, str] | None = None,
+        follow_redirects: bool = False,
     ) -> None:
-        self._http = httpx.Client(base_url=base_url, timeout=timeout_s, transport=transport)
+        # Redirections suivies À LA MAIN (MyAnimeList répond 307 pour certaines fiches, ADR 017) :
+        # httpx ne retire que l'en-tête Authorization vers un autre hôte, l'identifiant
+        # d'application (X-MAL-CLIENT-ID) partirait chez un tiers. Ici : même hôte seulement, et
+        # chaque saut passe par la limite de débit et compte comme un appel.
+        self._http = httpx.Client(
+            base_url=base_url, timeout=timeout_s, transport=transport, headers=headers
+        )
+        self._follow_redirects = follow_redirects
         self._min_interval, self._max_retries = min_interval_s, max_retries
         self._sleep, self._clock, self._wall = sleep, clock, wall_clock
         self._last_call: float | None = None
@@ -81,6 +93,25 @@ class PoliteClient:
             self._quota_reset_at = float(reset)
 
     def request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        for _ in range(MAX_REDIRECTS + 1):
+            resp = self._attempt(method, path, **kwargs)
+            if not resp.is_redirect:
+                return resp
+            target = resp.next_request.url if resp.next_request else None
+            if target is None or target.host != self._http.base_url.host:
+                # Jamais l'identifiant d'application vers un autre hôte (voir __init__).
+                raise HttpError(f"{method} {path} : redirection vers un autre hôte refusée",
+                                resp.status_code)  # fmt: skip
+            if target.query:  # l'adresse de redirection porte ses propres paramètres
+                kwargs.pop("params", None)
+                path = str(target)
+            else:  # sinon on garde ceux demandés (champs de la fiche)
+                path = str(target.copy_with(query=None))
+        raise HttpError(f"{method} {path} : trop de redirections", resp.status_code)
+
+    def _attempt(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        """Un appel avec ses retries ; une redirection est rendue à request() si elle est
+        suivie, sinon c'est une erreur comme un autre code non attendu."""
         attempts = self._max_retries + 1
         for attempt in range(attempts):
             last = attempt + 1 == attempts
@@ -94,7 +125,7 @@ class PoliteClient:
                 status = None
             else:
                 self._note_quota(resp)
-                if resp.is_success:
+                if resp.is_success or (resp.is_redirect and self._follow_redirects):
                     return resp
                 status = resp.status_code
                 if status not in RETRY_STATUSES:

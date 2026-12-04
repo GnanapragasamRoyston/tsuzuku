@@ -480,7 +480,9 @@ def build_pages() -> list[Page]:
 
     # Page 4 · Saison en cours (filtre de page : animes en cours de diffusion)
     p = Page(
-        "saison", "Saison en cours", "Les animes de la saison, relevés chaque jour via l'API Jikan."
+        "saison",
+        "Saison en cours",
+        "Les animes de la saison, relevés chaque jour via l'API officielle MyAnimeList.",
     )
     p.card(
         "message", measure("daily_stats", "Message saison vide"), MARGIN, 150, row, 100, text=True

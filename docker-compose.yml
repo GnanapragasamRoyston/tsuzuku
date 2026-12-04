@@ -26,12 +26,14 @@ x-airflow-common: &airflow-common
     # Base de Tsuzuku pour le code d'ingestion, et racine où config/, data/raw, reports/ sont montés.
     DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
     TSUZUKU_ROOT: /opt/tsuzuku
+    # Identifiant d'application MyAnimeList (DAG mal_daily_ingest, ADR 017), lu dans .env.
+    MAL_CLIENT_ID: ${MAL_CLIENT_ID:-}
   volumes:
     - ./pipeline/dags:/opt/airflow/dags:ro
     - ./config:/opt/tsuzuku/config:ro
     # Écriture limitée au strict nécessaire : un bug d'ingestion ne peut toucher ni les CSV
     # Kaggle (data/raw) ni les rapports de métriques qui alimentent le README (reports/).
-    - ./data/raw/jikan:/opt/tsuzuku/data/raw/jikan
+    - ./data/raw/mal:/opt/tsuzuku/data/raw/mal
     - ./data/raw/anilist:/opt/tsuzuku/data/raw/anilist
     - ./reports/ingestion:/opt/tsuzuku/reports/ingestion
     - airflow-logs:/opt/airflow/logs

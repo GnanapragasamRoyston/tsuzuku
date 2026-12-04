@@ -676,3 +676,39 @@ au format PBIR (un JSON par visuel, dans le `.pbix`).
 4. *Ton classement « les plus lâchés » met Black Clover à 100 % : bug ou réalité ?* — Ni l'un ni
    l'autre : un biais de censure. La série était en cours quand les listes ont été figées, personne
    ne pouvait la terminer. On filtre sur la date de sortie et un minimum de « terminés ».
+
+## Correctif — Jikan remplacé par l'API officielle MyAnimeList (2026-12-04)
+**Ce qui a été construit :** un client de l'API officielle MyAnimeList v2 (`mal_client.py`) et le
+job `mal_daily_ingest` à la place de Jikan, injoignable depuis la phase 6 ; `/trending` ne sert
+plus que la base ; une alerte e-mail quand un job Cloud Run échoue.
+
+**Concepts clés :**
+- *Dépendance à un service tiers* : Jikan était un service bénévole qui lit les pages de
+  MyAnimeList. Gratuit et sans clé, mais sans garantie : il a cessé d'accepter les connexions.
+  Une API officielle demande un identifiant, en échange d'un engagement de service.
+- *Surveiller les jobs, pas seulement l'API* : la sonde vérifiait que l'API répondait, pas que
+  les données arrivaient. Le job a échoué chaque matin pendant des jours sans alerte.
+- *Ne pas faire fuiter un secret par une redirection* : un client HTTP qui suit une redirection
+  renvoie ses en-têtes ; httpx ne retire que `Authorization`. Les redirections sont donc suivies
+  à la main, vers le même hôte seulement.
+- *Vérifier une API par de vrais appels* : la documentation n'était pas lisible automatiquement ;
+  les formats (comptes en texte, durée en secondes) viennent de réponses réelles, copiées dans
+  les tests.
+
+**Pourquoi ce choix :** AniList écarté (autre population que le dataset, popularité sur une autre
+échelle alors que le modèle de drop utilise le rang MAL) ; attendre Jikan écarté (aucune date) ;
+repli en direct dans `/trending` retiré (l'API web n'a pas à détenir l'identifiant). Valeurs
+`'jikan'` gardées en base (aucune migration pour un nom). Voir
+[ADR 017](decisions/017-api-officielle-myanimelist.md).
+
+**3 questions d'entretien possibles :**
+1. *Ton fournisseur de données tombe : que fais-tu ?* — Je prouve d'abord la panne (deux réseaux
+   différents, journaux du job de production), je cherche une source équivalente (même
+   identifiants, mêmes chiffres que les données d'entraînement), puis je change le client sans
+   toucher aux tables : le reste du système ne voit rien.
+2. *Pourquoi ne pas avoir pris AniList, déjà intégré ?* — Ses membres ne sont pas ceux de
+   MyAnimeList : le rang de popularité, variable du modèle de drop, n'aurait plus la même échelle
+   pour les animes récents.
+3. *Comment sais-tu qu'un job de données fonctionne en production ?* — Contrôle qualité à chaque
+   exécution, rapport JSON, et maintenant une alerte e-mail sur tout échec de job ; avant, seule
+   l'API était surveillée.

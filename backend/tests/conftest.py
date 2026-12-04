@@ -7,7 +7,6 @@ propriétaire) : l'API est testée contre le vrai schéma, pas contre une copie.
 import json
 import os
 
-import httpx
 import joblib
 import numpy as np
 import pandas as pd
@@ -215,38 +214,12 @@ def models_dir(tmp_path):
     return models
 
 
-class FakeJikan:
-    """Transport httpx simulé : compte les appels, renvoie une saison ou des erreurs."""
-
-    def __init__(self, statuses=None):
-        self.calls = 0
-        self.statuses = list(statuses or [])
-
-    def __call__(self, request: httpx.Request) -> httpx.Response:
-        self.calls += 1
-        if self.statuses:
-            return httpx.Response(self.statuses.pop(0))
-        data = [
-            {"mal_id": 1, "title": "Anime 1", "members": 10, "score": 8.1, "rating": "PG-13",
-             "genres": [{"name": "Action"}], "images": {"jpg": {"image_url": "http://img/1"}}},
-            {"mal_id": 999, "title": "Nouveauté", "members": 50, "rating": "PG-13", "genres": []},
-            {"mal_id": 666, "title": "Adulte", "members": 99, "rating": "Rx - Hentai",
-             "genres": [{"name": "Hentai"}]},
-        ]  # fmt: skip
-        return httpx.Response(200, json={"data": data, "pagination": {"has_next_page": False}})
-
-
 @pytest.fixture
-def jikan():
-    return FakeJikan()
-
-
-@pytest.fixture
-def make_client(pg_url, catalog, models_dir, jikan):
-    """Fabrique de client : chaque test peut changer les modèles, Jikan ou la base."""
+def make_client(pg_url, catalog, models_dir):
+    """Fabrique de client : chaque test peut changer les modèles, les règles ou la base."""
     clients = []
 
-    def factory(models=None, transport=None, database_url=None, jwt_secret=TEST_JWT_SECRET,
+    def factory(models=None, database_url=None, jwt_secret=TEST_JWT_SECRET,
                 rules=None, proxy_secret=None, **rule_changes):  # fmt: skip
         settings = Settings(database_url=database_url or pg_url, models_dir=models or models_dir,
                             settings_file=REPO_ROOT / "config" / "settings.yaml",
@@ -255,7 +228,7 @@ def make_client(pg_url, catalog, models_dir, jikan):
         rules = rules or load_rules(settings.settings_file)
         if rule_changes:
             rules = rules.model_copy(update=rule_changes)
-        app = create_app(settings, rules, jikan_transport=httpx.MockTransport(transport or jikan))
+        app = create_app(settings, rules)
         # HTTPS : le cookie de session est `Secure`, le client ne le renverrait pas en http.
         client = TestClient(app, base_url="https://testserver")
         client.__enter__()  # déclenche le lifespan (chargement des modèles)
