@@ -50,6 +50,18 @@ export default function Page() {
           compte.
         </p>
       </section>
+      <section aria-labelledby="assistant" className="flex flex-col gap-4">
+        <h2 id="assistant" className="font-display text-h3 font-semibold">
+          Assistant
+        </h2>
+        <p>
+          Quand tu demandes « Pourquoi cette reco ? » ou poses une question à l&apos;assistant, le
+          texte nécessaire part chez Groq, qui fait tourner un modèle open source aux États-Unis :
+          le titre et les genres de l&apos;œuvre, le titre d&apos;une œuvre que tu as aimée, ton
+          risque de drop, ou ta question. Jamais ton email, ton pseudo ni tes critiques. Groq ne
+          conserve rien (rétention désactivée) et rien ne part sans ton clic.
+        </p>
+      </section>
     </article>
   );
 }

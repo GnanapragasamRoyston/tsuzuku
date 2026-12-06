@@ -1,0 +1,40 @@
+# Jeu de questions de l'assistant (phase 14, ADR 018) : pour chaque question sur le projet, les
+# documents où se trouve la réponse (un seul suffit). Sert à mesurer la recherche (rappel) et les
+# réponses du modèle (python -m scripts.assistant_eval, dans backend/).
+questions:
+  - q: Pourquoi avoir remplacé Jikan ?
+    expected: [docs/decisions/017-api-officielle-myanimelist.md]
+  - q: Comment est calculé le taux de drop ?
+    expected: [README.md, docs/decisions/003-marts-drop-et-chargement-postgres.md]
+  - q: Quel modèle prédit le risque de drop et avec quelles métriques ?
+    expected: [docs/decisions/004-modele-de-drop.md]
+  - q: Comment fonctionne la recommandation ALS ?
+    expected: [docs/decisions/005-recommandation-als.md]
+  - q: Pourquoi une PWA plutôt qu'une application sur les stores ?
+    expected: [docs/decisions/010-pwa-plutot-que-stores.md]
+  - q: Où et comment l'application est-elle déployée ?
+    expected: [docs/decisions/014-deploiement.md, docs/deploy.md]
+  - q: Comment les mots de passe sont-ils protégés ?
+    expected: [docs/decisions/008-comptes-et-listes.md]
+  - q: Pourquoi Power BI est-il en mode Import et pas DirectQuery ?
+    expected: [docs/decisions/016-power-bi.md]
+  - q: Comment sont recommandés les mangas et les manhwas ?
+    expected: [docs/decisions/013-recos-par-le-contenu.md]
+  - q: Qu'est-ce que l'épisode critique ?
+    expected: [README.md, docs/decisions/003-marts-drop-et-chargement-postgres.md]
+  - q: Pourquoi utiliser Airflow pour l'ingestion ?
+    expected: [docs/decisions/007-airflow-ingestion.md]
+  - q: Quelles données personnelles Tsuzuku collecte-t-il ?
+    expected: [docs/privacy.md]
+  - q: Pourquoi stocker les données en Parquet ?
+    expected: [docs/decisions/002-donnees-brutes-parquet.md]
+  - q: Comment l'anonymat est-il garanti dans le tableau de bord ?
+    expected: [docs/decisions/016-power-bi.md]
+  - q: Qu'est-ce que le biais de censure dans les classements ?
+    expected: [docs/LEARNING.md, docs/decisions/016-power-bi.md]
+  - q: Combien d'interactions MyAnimeList sont utilisées ?
+    expected: [README.md, docs/SPEC.md, docs/data.md]
+  - q: Pourquoi Next.js pour le front ?
+    expected: [docs/decisions/009-front-next.md]
+  - q: Comment sont traitées les jaquettes floues ?
+    expected: [docs/decisions/012-qualite-des-jaquettes.md]

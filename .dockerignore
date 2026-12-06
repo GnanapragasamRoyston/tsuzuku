@@ -12,5 +12,8 @@
 !pipeline/src/tsuzuku_pipeline/db/schema_catalog.sql
 !pipeline/src/tsuzuku_pipeline/db/schema_mart.sql
 !pipeline/src/tsuzuku_pipeline/db/views_powerbi.sql
+# Documentation indexée par l'assistant (phase 14, ADR 018).
+!README.md
+!docs
 **/__pycache__
 **/.venv

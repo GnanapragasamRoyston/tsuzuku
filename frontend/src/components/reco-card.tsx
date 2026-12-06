@@ -8,6 +8,7 @@ import clsx from "clsx";
 import Link from "next/link";
 
 import { Cover } from "@/components/cover";
+import { RecoExplain } from "@/components/reco-explain";
 import { Button } from "@/components/ui/button";
 import { mediaMeta } from "@/lib/format";
 import type { RecoItem } from "@/lib/types";
@@ -51,6 +52,8 @@ export function RecoCard({ item: { media, because }, done, pending, onAdd, layou
           {mediaMeta(media)}
         </p>
         {because && <p className="text-small text-ink-2">Parce que tu as aimé {because}.</p>}
+        {/* Une fois ajoutée, l'œuvre sort des recos : plus rien à expliquer (revue). */}
+        {!done && <RecoExplain mediaId={media.id} title={media.title} />}
         {/* Le bouton reste en place une fois l'ajout fait (aria-disabled) : le focus ne se perd
             pas, et l'annonce passe par la région aria-live de la page. Libellé « Dans ta liste »
             et non « Ajouté à Prévu » : le statut peut changer ensuite (+1 ép., lâché) et le

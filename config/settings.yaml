@@ -255,6 +255,28 @@ api:
     register_limit:
       max_attempts: 5
       window_s: 3600
+  # Assistant IA (phase 14, ADR 018) : offre GRATUITE de Groq (consigne de Royston : rien de
+  # payant), modèles open source. Limites mesurées le 2026-12-06 : 1 000 requêtes par jour et
+  # 8 000 tokens par minute PAR MODÈLE ; d'où plusieurs modèles, essayés dans l'ordre.
+  assistant:
+    base_url: https://api.groq.com/openai/v1
+    # Ordre choisi sur reports/assistant_eval.json (2026-12-07) : Qwen cite une source dans
+    # 18 réponses sur 18 et dit quand la doc ne répond pas ; gpt-oss-120b en invente parfois.
+    models: [qwen/qwen3.8-27b, openai/gpt-oss-120b, openai/gpt-oss-20b]
+    timeout_s: 20
+    # Ces modèles raisonnent avant de répondre (tokens comptés en sortie) : assez de place pour
+    # la réponse, et un raisonnement court (mesuré : 55 tokens sur 60 partis en raisonnement).
+    max_completion_tokens: 900
+    reasoning_effort: low
+    # Documentation indexée pour les questions sur le projet (fichiers ou dossiers, depuis la
+    # racine du dépôt ; copiés dans l'image de l'API).
+    doc_sources: [README.md, docs]
+    passages: 4
+    passage_max_chars: 1800
+    question_max_length: 500
+    # Plafonds quotidiens, sous le quota gratuit de Groq (1 000 requêtes par jour par modèle).
+    per_user_per_day: 20
+    global_per_day: 300
 
 # Tableau de bord Power BI (phase 13, ADR 016).
 powerbi:

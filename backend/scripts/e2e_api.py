@@ -156,6 +156,9 @@ def main() -> None:
         cookie_secure=True,  # Chromium accepte un cookie Secure sur http://localhost
         # Relais de confiance comme en production (ADR 014), secret fourni par Playwright.
         proxy_secret=os.environ.get("E2E_PROXY_SECRET") or None,
+        # Jamais la clé Groq du .env : un test ne dépend d'aucun service externe. Assistant
+        # désactivé (503), parcours vérifié par Playwright (ADR 018).
+        groq_api_key=None,
     )
     # /trending ne lit que la base (ADR 017) : aucun relevé dans la base e2e, la section « saison
     # en cours » affiche son message d'attente, sans aucun service externe.

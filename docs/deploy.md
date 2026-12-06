@@ -22,6 +22,9 @@ DRY_RUN=0 bash infra/gcp/bootstrap.sh base  # les exécute
 DRY_RUN=0 bash infra/gcp/bootstrap.sh budget    # alerte e-mail à 50, 90, 100 % de 5 €
 DRY_RUN=0 bash infra/gcp/bootstrap.sh secrets   # URL Neon saisie masquée ; JWT et relais générés
 DRY_RUN=0 bash infra/gcp/bootstrap.sh mal_secret  # MAL_CLIENT_ID lu dans .env (ADR 017)
+DRY_RUN=0 bash infra/gcp/bootstrap.sh groq_secret # GROQ_API_KEY lu dans .env (ADR 018) ; AVANT
+                                                  # le 1er déploiement qui le monte, sinon
+                                                  # « secret groq-api-key not found »
 DRY_RUN=0 bash infra/gcp/bootstrap.sh github    # variables du dépôt pour deploy.yml
 ```
 

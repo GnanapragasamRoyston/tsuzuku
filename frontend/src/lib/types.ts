@@ -130,6 +130,38 @@ interface TrendingItem {
   media_id: number | null;
 }
 
+/** POST /me/assistant (backend/app/schemas/assistant.py, phase 14). */
+export interface AssistantSource {
+  n: number;
+  path: string;
+  heading: string;
+}
+
+export interface AssistantFacts {
+  title: string;
+  kind: string;
+  start_year: number | null;
+  genres: string[];
+  strategy: "als" | "content" | "popularity";
+  because: string | null;
+  shared_genres: string[];
+  drop_risk: {
+    probability: number;
+    at_risk: boolean;
+    critical_episode: number | null;
+    point_of_no_return: number | null;
+  } | null;
+}
+
+export interface AssistantResponse {
+  type: "ask" | "explain";
+  answer: string;
+  /** Modèle open source qui a répondu ; null quand aucune source n'a été trouvée. */
+  model: string | null;
+  sources: AssistantSource[];
+  facts: AssistantFacts | null;
+}
+
 export interface TrendingResponse {
   source: string;
   /** Date du relevé quotidien servi (AAAA-MM-JJ). */

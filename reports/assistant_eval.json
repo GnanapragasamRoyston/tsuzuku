@@ -1,0 +1,638 @@
+{
+  "generated_at": "2026-12-06T23:10:31+00:00",
+  "index": {
+    "chunks": 279,
+    "files": 26
+  },
+  "retrieval": {
+    "questions": 18,
+    "recall@1": 0.5555555555555556,
+    "recall@3": 0.8888888888888888,
+    "recall@5": 0.8888888888888888,
+    "per_question": [
+      {
+        "question": "Pourquoi avoir remplacé Jikan ?",
+        "rank": null,
+        "top": [
+          "docs/LEARNING.md",
+          "docs/decisions/007-airflow-ingestion.md",
+          "docs/decisions/012-qualite-des-jaquettes.md"
+        ]
+      },
+      {
+        "question": "Comment est calculé le taux de drop ?",
+        "rank": 1,
+        "top": [
+          "docs/decisions/003-marts-drop-et-chargement-postgres.md",
+          "docs/decisions/004-modele-de-drop.md",
+          "README.md"
+        ]
+      },
+      {
+        "question": "Quel modèle prédit le risque de drop et avec quelles métriques ?",
+        "rank": 3,
+        "top": [
+          "README.md",
+          "docs/LEARNING.md",
+          "docs/decisions/004-modele-de-drop.md"
+        ]
+      },
+      {
+        "question": "Comment fonctionne la recommandation ALS ?",
+        "rank": 2,
+        "top": [
+          "docs/decisions/006-api-data.md",
+          "docs/decisions/005-recommandation-als.md",
+          "docs/decisions/005-recommandation-als.md"
+        ]
+      },
+      {
+        "question": "Pourquoi une PWA plutôt qu'une application sur les stores ?",
+        "rank": 2,
+        "top": [
+          "docs/decisions/015-pwa.md",
+          "docs/decisions/010-pwa-plutot-que-stores.md",
+          "docs/decisions/010-pwa-plutot-que-stores.md"
+        ]
+      },
+      {
+        "question": "Où et comment l'application est-elle déployée ?",
+        "rank": 1,
+        "top": [
+          "docs/decisions/014-deploiement.md",
+          "docs/LEARNING.md",
+          "README.md"
+        ]
+      },
+      {
+        "question": "Comment les mots de passe sont-ils protégés ?",
+        "rank": 1,
+        "top": [
+          "docs/decisions/008-comptes-et-listes.md",
+          "docs/privacy.md",
+          "docs/LEARNING.md"
+        ]
+      },
+      {
+        "question": "Pourquoi Power BI est-il en mode Import et pas DirectQuery ?",
+        "rank": 1,
+        "top": [
+          "docs/decisions/016-power-bi.md",
+          "docs/decisions/016-power-bi.md",
+          "docs/decisions/016-power-bi.md"
+        ]
+      },
+      {
+        "question": "Comment sont recommandés les mangas et les manhwas ?",
+        "rank": 1,
+        "top": [
+          "docs/decisions/013-recos-par-le-contenu.md",
+          "docs/decisions/013-recos-par-le-contenu.md",
+          "docs/decisions/012-qualite-des-jaquettes.md"
+        ]
+      },
+      {
+        "question": "Qu'est-ce que l'épisode critique ?",
+        "rank": 3,
+        "top": [
+          "docs/SPEC.md",
+          "docs/DESIGN.md",
+          "docs/decisions/003-marts-drop-et-chargement-postgres.md"
+        ]
+      },
+      {
+        "question": "Pourquoi utiliser Airflow pour l'ingestion ?",
+        "rank": 1,
+        "top": [
+          "docs/decisions/007-airflow-ingestion.md",
+          "docs/decisions/007-airflow-ingestion.md",
+          "docs/decisions/007-airflow-ingestion.md"
+        ]
+      },
+      {
+        "question": "Quelles données personnelles Tsuzuku collecte-t-il ?",
+        "rank": null,
+        "top": [
+          "README.md",
+          "docs/data.md",
+          "docs/SPEC.md"
+        ]
+      },
+      {
+        "question": "Pourquoi stocker les données en Parquet ?",
+        "rank": 1,
+        "top": [
+          "docs/decisions/002-donnees-brutes-parquet.md",
+          "docs/LEARNING.md",
+          "docs/data.md"
+        ]
+      },
+      {
+        "question": "Comment l'anonymat est-il garanti dans le tableau de bord ?",
+        "rank": 2,
+        "top": [
+          "docs/SPEC.md",
+          "docs/decisions/016-power-bi.md",
+          "docs/LEARNING.md"
+        ]
+      },
+      {
+        "question": "Qu'est-ce que le biais de censure dans les classements ?",
+        "rank": 1,
+        "top": [
+          "docs/LEARNING.md",
+          "docs/decisions/003-marts-drop-et-chargement-postgres.md",
+          "docs/LEARNING.md"
+        ]
+      },
+      {
+        "question": "Combien d'interactions MyAnimeList sont utilisées ?",
+        "rank": 3,
+        "top": [
+          "docs/architecture.md",
+          "docs/decisions/017-api-officielle-myanimelist.md",
+          "docs/SPEC.md"
+        ]
+      },
+      {
+        "question": "Pourquoi Next.js pour le front ?",
+        "rank": 1,
+        "top": [
+          "docs/decisions/009-front-next.md",
+          "docs/decisions/009-front-next.md",
+          "docs/decisions/009-front-next.md"
+        ]
+      },
+      {
+        "question": "Comment sont traitées les jaquettes floues ?",
+        "rank": 1,
+        "top": [
+          "docs/decisions/012-qualite-des-jaquettes.md",
+          "docs/decisions/004-modele-de-drop.md",
+          "docs/decisions/005-recommandation-als.md"
+        ]
+      }
+    ]
+  },
+  "answers": {
+    "openai/gpt-oss-120b": {
+      "answered": 18,
+      "cites_a_source": 0.7777777777777778,
+      "cites_expected_doc": 0.6666666666666666,
+      "says_not_found": 0.0,
+      "median_seconds": 0.71,
+      "rows": [
+        {
+          "question": "Pourquoi avoir remplacé Jikan ?",
+          "answer": "Jikan a été remplacé parce qu’il était un service bénévole sans garantie : il a cessé d’accepter les connexions, ce qui a bloqué l’ingestion quotidienne. Pour assurer la disponibilité et la fiabilité des données, Tsuzuku a migré vers l’API officielle MyAnimeList v2, qui nécessite une authentification mais offre un engagement de service stable [1].",
+          "seconds": 0.5,
+          "cites_a_source": true,
+          "cites_expected_doc": false,
+          "says_not_found": false
+        },
+        {
+          "question": "Comment est calculé le taux de drop ?",
+          "answer": "Le taux de drop est calculé comme le nombre de drops divisé par la somme des drops et des completions :  \n\n**taux de drop = dropped / (dropped + completed)**【3†L1-L2】.",
+          "seconds": 0.32,
+          "cites_a_source": false,
+          "cites_expected_doc": false,
+          "says_not_found": false
+        },
+        {
+          "question": "Quel modèle prédit le risque de drop et avec quelles métriques ?",
+          "answer": "Le modèle retenu pour prédire le risque de « drop » est un **HistGradientBoostingClassifier** (gradient‑boosting) ; il a été choisi après comparaison avec un classificateur de base et une régression logistique.  \n\nSur le jeu de test (313 245 lignes, 5,60 % de drops) ses performances sont :  \n\n- **PR‑AUC** = 0,432  \n- **ROC‑AUC** = 0,901  \n- **F1 (drop)** = 0,437  \n- **Précision** = 0,395 (au seuil 0,241)  \n- **Rappel** = 0,489  \n- **Brier score** = 0,0404  \n- **ECE** = 0,0053 (sans calibration)  \n\nCes chiffres sont présentés dans les tableaux de résultats du test [1][3].",
+          "seconds": 0.64,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Comment fonctionne la recommandation ALS ?",
+          "answer": "La recommandation de Tsuzuku repose sur un modèle **ALS (Alternating Least Squares) implicite** qui a été choisi après comparaison avec d’autres variantes.  \nLe modèle retenu utilise : `rank = 128`, `regParam = 0,05`, `maxIter = 10` et `alpha = 1` ; il a été entraîné sur les interactions utilisateurs‑œuvres et évalué avec des métriques de rang 10. Sur le jeu de test (26 446 utilisateurs), il atteint une précision@10 de **0,418**, un rappel@10 de **0,260**, un NDCG@10 de **0,493** et une couverture@10 de **0,213**, nettement supérieurs à l’ALS explicite et à la baseline de popularité [3][4].  \nAinsi, la recommandation consiste à factoriser la matrice d’interactions (utilisateur × œuvre) avec ALS implicite, puis à scorer les titres non vus pour chaque utilisateur afin de proposer les 10 meilleurs selon ces scores.   [2]",
+          "seconds": 0.71,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Pourquoi une PWA plutôt qu'une application sur les stores ?",
+          "answer": "Une PWA a été choisie parce qu’une application native ou React Native/Expo impliquerait une seconde base de code à maintenir ainsi que les frais des stores, ce qui est disproportionné pour un projet dont la vraie valeur réside dans la partie Data/ML. De plus, des solutions comme Capacitor gardent les coûts (99 $/an) et les contraintes Apple, et le TWA n’est qu’un prolongement de la PWA déjà prévue. Ainsi, la PWA permet d’utiliser le même code que le site, de s’installer directement depuis le navigateur sans store ni compte développeur, tout en offrant offline et un manifeste [3][4].",
+          "seconds": 0.48,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Où et comment l'application est-elle déployée ?",
+          "answer": "L’application est déployée :\n\n* **Front** : sur Vercel (fonction → `tsuzuku-eight.vercel.app`, les fonctions sont exécutées à Francfort) [3].  \n* **API, migrations et ingestion planifiée** : sur Google Cloud Run (service + jobs) avec Cloud Scheduler, également à Francfort [3].  \n* **Base de données** : sur Neon (PostgreSQL 16 + pgvector) [3].  \n* **Modèles** : stockés dans un bucket privé Cloud Storage et copiés au démarrage de l’API [3].\n\nLe déploiement se fait automatiquement à chaque CI verte : le workflow GitHub Actions (`deploy.yml`) construit les images Docker, les pousse vers Artifact Registry, lance **d’abord** le job de migration de la base, puis déploie l’API sur Cloud Run, les jobs d’ingestion, et enfin exécute un test de fumée [4]. Tout cela se réalise sans clé JSON grâce à **Workload Identity Federation**, qui permet à GitHub Actions d’échanger un jeton OIDC contre un jeton Google limité au dépôt et au compte de service de déploiement [2][4].",
+          "seconds": 1.02,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Comment les mots de passe sont-ils protégés ?",
+          "answer": "Les mots de passe ne sont jamais stockés en clair : ils sont hachés avec **argon2id** (via `argon2-cffi` avec les paramètres par défaut du profil RFC 9106) et un sel unique par compte ; même si la base était volée, recalculer les empreintes serait extrêmement coûteux [1][3].  \nLors de la connexion, un hachage factice est exécuté même pour un e‑mail inconnu afin d’éviter toute révélation d’énumération de comptes [1][3].  \nLes hachages ainsi générés sont stockés uniquement sous forme d’empreintes, jamais les mots de passe eux‑mêmes [2][3].  \n\n[1][2][3]",
+          "seconds": 0.92,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Pourquoi Power BI est-il en mode Import et pas DirectQuery ?",
+          "answer": "Power BI utilise le mode **Import** plutôt que DirectQuery parce que l’import copie les données dans Power BI et calcule localement, ce qui évite de devoir interroger Neon à chaque clic ; ainsi le coût d’éveil du serveur Neon reste très faible (seulement quelques secondes par rafraîchissement) et le tableau de bord reste rapide et économique【4】.",
+          "seconds": 0.42,
+          "cites_a_source": false,
+          "cites_expected_doc": false,
+          "says_not_found": false
+        },
+        {
+          "question": "Comment sont recommandés les mangas et les manhwas ?",
+          "answer": "Les recommandations de mangas, manhwas et manhuas sont générées par un système **hybride** qui combine la similarité de contenu (embeddings e5‑small stockés dans pgvector) avec un facteur de popularité [4].  \nLe endpoint `/me/recommendations?kind=manga|manhwa|manhua` renvoie ces recommandations hybrides ; il ne mélange pas les scores avec ceux des animes qui utilisent l’ALS [2].  \nEn outre, une requête `/media/{id}/similar` propose, en fin de fiche, des œuvres « dans le même esprit » en utilisant uniquement la similarité pure des embeddings, sans tenir compte de la popularité [2].   \n\nCes approches permettent de recommander des œuvres même lorsqu’aucune interaction utilisateur n’existe (démarrage à froid) et de faire du cross‑média (ex. « tu as aimé l’anime X → manhwa Y ») [4].",
+          "seconds": 0.93,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Qu'est-ce que l'épisode critique ?",
+          "answer": "L’épisode critique est l’épisode (≥ 1) où la part des abandons (drops) est la plus élevée ; s’il y a égalité, on retient le plus tôt. L’épisode 0 (abandon avant même de commencer) est exclu de ce calcul. Cette information n’est affichée que si la série possède au moins 3 épisodes et au moins 50 drops à partir de l’épisode 1 [3]. Sur le graphique, la barre correspondant à cet épisode est mise en évidence avec la couleur `accent` et un libellé (« Épisode X — critique … ») [2].  \n\nSources : 【3】, 【2】.",
+          "seconds": 0.7,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Pourquoi utiliser Airflow pour l'ingestion ?",
+          "answer": "Airflow est utilisé car il fournit un moteur de planification fiable pour exécuter des DAGs d’ingestion quotidien (Jikan) et hebdomadaire (AniList) tout en gardant le pipeline léger : l’image ne charge que les dépendances nécessaires (httpx, psycopg, pyyaml) et évite d’inclure PySpark ou une JVM superflus [2]. De plus, les montages sont sécurisés (écriture uniquement dans `data/raw/*` et `reports/ingestion`, le reste en lecture‑seule) et les conteneurs tournent avec l’UID de l’hôte, ce qui empêche les tâches d’endommager les CSV Kaggle ou les rapports de métriques [3]. Enfin, un test dédié (`test_ingestion_no_spark`) garantit que le pipeline reste indépendant de PySpark, simplifiant le déploiement et la maintenance [2].",
+          "seconds": 0.88,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Quelles données personnelles Tsuzuku collecte-t-il ?",
+          "answer": "Tsuzuku ne collecte que les informations strictement nécessaires à la personnalisation du suivi : le pseudo de l’utilisateur (pour son profil public s’il l’active), les notes qu’il attribue aux œuvres et le risque de drop qui est calculé spécifiquement pour son compte. Ces données sont exposées uniquement si l’utilisateur les rend publiques via l’opt‑in prévu à cet effet [4].",
+          "seconds": 0.53,
+          "cites_a_source": true,
+          "cites_expected_doc": false,
+          "says_not_found": false
+        },
+        {
+          "question": "Pourquoi stocker les données en Parquet ?",
+          "answer": "Le format Parquet est columnar : les valeurs d’une même colonne sont stockées ensemble et compressées, ce qui réduit fortement la taille du jeu de données (2,9 Go de CSV passent à ≈ 450 Mo) et permet de ne lire que les colonnes réellement demandées — une requête qui ne porte que sur deux colonnes ne charge que ces deux colonnes [1][2].  \nDe plus, le schéma est intégré aux fichiers Parquet, évitant ainsi une passe supplémentaire de parsing du CSV et garantissant que le type des données est conservé dès la lecture [1][2].  \nCes propriétés accélèrent les traitements Spark (lecture partielle, moins d’I/O) et facilitent les étapes d’analyse et de modélisation tout en conservant une source fiable des données.  \n\nSources : [1] ADR 002, [2] Journal d’apprentissage.",
+          "seconds": 0.8,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Comment l'anonymat est-il garanti dans le tableau de bord ?",
+          "answer": "L’anonymat du tableau de bord repose sur plusieurs mécanismes :\n\n* Les vues SQL exposées à Power BI sont exécutées avec un rôle « lecture‑seule » qui ne voit que des agrégats ; le propriétaire des vues peut donc masquer les données sensibles dès la source [3].  \n* Un k‑anonymat (k = 5) est appliqué : toute agrégation calculée sur moins de cinq utilisateurs est tout simplement cachée dans la vue, de sorte qu’aucune ligne ne permet d’identifier un compte individuel [3].  \n* Le tableau de bord ne travaille qu’avec des données agrégées et anonymes — par exemple les « œuvres les plus ajoutées » — et aucune information personnelle n’est exposée [4].\n\nAinsi, grâce au rôle limité, au masquage des petits groupes et à l’utilisation exclusive d’agrégats anonymes, l’anonymat est garanti dans le tableau de bord [2][3][4].",
+          "seconds": 0.98,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Qu'est-ce que le biais de censure dans les classements ?",
+          "answer": "Le **biais de censure** désigne le fait que, dans une analyse de survie (ou de rétention), certains utilisateurs n’ont pas encore atteint d’événement observable : on ne sait donc pas s’ils vont « drop » ou finir l’anime. Ces spectateurs sont alors **censurés à droite** – leurs données sont incomplètes et, si on ne les prend pas en compte correctement, les taux de drop ou de rétention peuvent être biaisés [3]. Dans le contexte des classements, ne pas gérer cette censure (par exemple en supposant que tous les comptes actifs resteront jusqu’à la fin) conduit à des estimations erronées du risque de drop et donc à un classement qui ne reflète pas la vraie dynamique des utilisateurs [2].",
+          "seconds": 0.72,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Combien d'interactions MyAnimeList sont utilisées ?",
+          "answer": "Tsuzuku utilise un jeu de données Kaggle CSV contenant **109 millions d’interactions** provenant de MyAnimeList【1】.",
+          "seconds": 0.63,
+          "cites_a_source": false,
+          "cites_expected_doc": false,
+          "says_not_found": false
+        },
+        {
+          "question": "Pourquoi Next.js pour le front ?",
+          "answer": "Next.js a été imposé par la stack technique définie dans le document **CLAUDE.md** : il offre l’App Router, le support TypeScript, l’intégration avec Tailwind, shadcn/ui, TanStack Query, ainsi que les performances de Turbopack, le cache des composants et le pré‑fetch partiel activés par défaut [2]. Ces capacités répondent aux besoins de la phase 8 (accueil, inscription, onboarding, « Ma liste ») tout en respectant les garde‑fous de design et de sécurité définis pour Tsuzuku [3][4].",
+          "seconds": 0.76,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Comment sont traitées les jaquettes floues ?",
+          "answer": "n'invente rien et ne complète pas avec tes connaissances générales.",
+          "seconds": 0.36,
+          "cites_a_source": false,
+          "cites_expected_doc": false,
+          "says_not_found": false
+        }
+      ]
+    },
+    "qwen/qwen3.8-27b": {
+      "answered": 18,
+      "cites_a_source": 1.0,
+      "cites_expected_doc": 0.8333333333333334,
+      "says_not_found": 0.0,
+      "median_seconds": 1.08,
+      "rows": [
+        {
+          "question": "Pourquoi avoir remplacé Jikan ?",
+          "answer": "Jikan était un service bénévole qui lisait les pages de MyAnimeList, gratuit et sans clé, mais sans garantie : il a cessé d'accepter les connexions et était injoignable tant depuis la machine que depuis l'extérieur [1][2]. Comme aucune date de retour n'était donnée, l'option d'attendre a été écartée [1]. Tsuzuku a donc migré vers l'API officielle MyAnimeList v2, qui demande un identifiant en échange d'un engagement de service [1].",
+          "seconds": 0.89,
+          "cites_a_source": true,
+          "cites_expected_doc": false,
+          "says_not_found": false
+        },
+        {
+          "question": "Comment est calculé le taux de drop ?",
+          "answer": "Le taux de drop est calculé comme suit : **dropped / (dropped + completed)**, c'est-à-dire le nombre d'animes abandonnés divisé par le total des animes terminés et abandonnés [3][4].",
+          "seconds": 0.43,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Quel modèle prédit le risque de drop et avec quelles métriques ?",
+          "answer": "Le modèle retenu pour prédire le risque de drop est un `HistGradientBoostingClassifier` (gradient boosting) [1]. Sur le jeu de test (313 245 lignes, 5,60 % de drops), il obtient une PR-AUC de 0,432, une ROC-AUC de 0,901, un F1 de 0,437, une précision de 0,395, un rappel de 0,489, un score Brier de 0,0404 et une ECE de 0,0053, au seuil de 0,241 choisi sur la validation [1][3]. La PR-AUC est privilégiée comme métrique de sélection car, avec seulement 5,91 % de drops, la ROC-AUC est aplatie par la masse de négatifs faciles à classer [2].",
+          "seconds": 1.09,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Comment fonctionne la recommandation ALS ?",
+          "answer": "La recommandation de Tsuzuku utilise un modèle **ALS implicite** (rank = 128, regParam = 0,05, maxIter = 10, alpha = 1), retenu car il obtient un NDCG@10 de 0,494 en validation, bien supérieur à l'ALS explicite (0,212) et à la popularité (0,192) [3]. Sur le jeu de test, il atteint une précision@10 de 0,418 et un rappel@10 de 0,260, là où la baseline popularité plafonne à 0,164 et 0,091 [4]. L'API expose ces recommandations en mode démo, le profil utilisateur étant passé dans la requête (pas encore de comptes) [1]. Les passages fournis ne détaillent pas le fonctionnement interne de l'algorithme ALS lui-même (factorisation de matrice, itérations alternées, etc.), seulement les paramètres choisis et les résultats d'évaluation.",
+          "seconds": 1.82,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Pourquoi une PWA plutôt qu'une application sur les stores ?",
+          "answer": "Tsuzuku a choisi la PWA pour éviter de maintenir une deuxième base de code en parallèle du front, ainsi que les frais des deux stores, ce qui serait disproportionné pour un projet dont la valeur est la partie Data/ML [3]. Concrètement, l'appli s'installe depuis le navigateur, sans store ni compte développeur, à partir du même code que le site [4]. L'approche Capacitor était gardée comme piste future pour l'App Store, mais elle impose toujours les 99 $ par an, un Mac pour iOS et un contournement de la politique d'Apple sur les apps qui ne sont qu'un site web [3].",
+          "seconds": 0.99,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Où et comment l'application est-elle déployée ?",
+          "answer": "Le front est hébergé sur **Vercel** (fonctions à Francfort), l'API et l'ingestion planifiée sur **Google Cloud Run** (service + jobs, Cloud Scheduler, Francfort), la base sur **Neon** (Postgres 16 + pgvector, Francfort) et les modèles sur **Cloud Storage** (copiés au démarrage de l'API) [3]. Le déploiement est déclenché automatiquement à chaque CI verte sur la branche `main` via le workflow `deploy.yml`, dans l'ordre : images, migration de base, API, jobs d'ingestion, puis test de fumée [4]. La communication entre GitHub et Google Cloud se fait par **Workload Identity Federation**, sans clé JSON : seul le dépôt peut emprimer le compte de service de déploiement [4].",
+          "seconds": 1.08,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Comment les mots de passe sont-ils protégés ?",
+          "answer": "Les mots de passe sont hachés avec **argon2id** (bibliothèque `argon2-cffi`, profil RFC 9106) : on ne stocke jamais le mot de passe en clair, seulement une empreinte lente à calculer et salée, ce qui rend le test massif de mots de passe trop coûteux même en cas de vol de la base [1][3]. La longueur est limitée entre 10 et 128 caractères, sans règle de composition (conforme à NIST SP 800-63B) [1]. Les sessions sont conservées dans un cookie `httpOnly` + `Secure` + `SameSite=Lax`, ce qui empêche le JavaScript de la page de le voler [2][3]. De plus, les journaux ne contiennent ni email ni mot de passe, et la connexion est limitée après plusieurs échecs [2].",
+          "seconds": 1.07,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Pourquoi Power BI est-il en mode Import et pas DirectQuery ?",
+          "answer": "Power BI est en mode Import parce que la production tourne sur Neon, qui est facturée au temps de calcul : le serveur s'endort au repos [2]. En DirectQuery, chaque clic sur le tableau de bord interrogerait la base, réveillant le serveur et générant des coûts en continu. En Import, Power BI copie les données et calcule en local, ne payant que quelques secondes par rafraîchissement [4].",
+          "seconds": 0.66,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Comment sont recommandés les mangas et les manhwas ?",
+          "answer": "Les mangas et manhwas sont recommandés par une approche **hybride** combinant le contenu (embeddings e5-small stockés dans pgvector) et la popularité, car ils n'ont aucun historique d'interactions permettant d'utiliser l'ALS comme pour les animes [1][4]. Deux œuvres proches par leur histoire ont des vecteurs proches (similarité cosinus), ce qui permet aussi les recommandations cross-média, par exemple « tu as aimé l'anime X → manhwa Y » [1][4]. L'API expose cela via `/me/recommendations?kind=manga|manhwa|manhua` [2].",
+          "seconds": 0.99,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Qu'est-ce que l'épisode critique ?",
+          "answer": "L'épisode critique est l'épisode (≥ 1) qui concentre le plus de drops parmi les spectateurs qui ont atteint au moins cet épisode [3]. L'épisode 0 (abandon avant de commencer) est volontairement exclu car il gagnerait dans une grande partie du catalogue sans rien dire du contenu [3]. En cas d'égalité, c'est l'épisode le plus tôt qui est retenu [3]. Il n'est publié que si l'anime compte au moins 3 épisodes et au moins 50 drops à un épisode ≥ 1 [3].",
+          "seconds": 0.83,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Pourquoi utiliser Airflow pour l'ingestion ?",
+          "answer": "La documentation ne détaille pas explicitement la justification complète du choix d'Airflow par rapport à des solutions non-Airflow (comme un simple cron). En revanche, les alternatives écartées dans l'ADR montrent que le pipeline repose sur **deux DAG linéaires** (ingestion quotidienne Jikan et synchro hebdomadaire AniList) sur une seule machine, ce qui a conduit à rejeter un orchestrateur plus lourd comme CeleryExecutor + Redis, jugé inutile et représentant « deux services de plus à faire tourner et surveiller » [4]. Les autres alternatives écartées (PySpark dans l'image, transport des données par XCom) confirment qu'Airflow est utilisé comme orchestrateur léger, avec une image dédiée installée sans PySpark [2].",
+          "seconds": 1.6,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Quelles données personnelles Tsuzuku collecte-t-il ?",
+          "answer": "Les passages fournis ne listent pas explicitement les données personnelles collectées par Tsuzuku. Ce qu'on y trouve, c'est l'approche RGPD : « une donnée personnelle n'est exposée que si la personne le choisit. Le profil est privé par défaut ; le rendre public est un geste explicite et réversible » [4]. On devine qu'il y a un profil (pseudo, notes, œuvres suivies), mais le détail complet des champs collectés n'est pas documenté dans ces extraits.",
+          "seconds": 2.12,
+          "cites_a_source": true,
+          "cites_expected_doc": false,
+          "says_not_found": false
+        },
+        {
+          "question": "Pourquoi stocker les données en Parquet ?",
+          "answer": "Le Parquet est un format colonnaire compressé : les valeurs d'une même colonne sont stockées ensemble, ce qui signifie qu'une requête n'a besoin de lire que les colonnes qu'elle utilise [1][2]. De plus, le schéma est stocké directement avec les données, ce qui élimine le re-parsing du CSV [1][2]. Concrètement, les 2,9 Go de CSV d'origine deviennent environ 450 Mo par couche après conversion [2].",
+          "seconds": 0.93,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Comment l'anonymat est-il garanti dans le tableau de bord ?",
+          "answer": "L'anonymat est garanti par le **k-anonymat** (k = 5) : aucun agrégat calculé sur moins de 5 personnes n'est affiché, et les lignes trop petites sont masquées directement dans la vue SQL, pas dans le rapport [3]. Les statistiques du tableau de bord sont toujours **agrégées et anonymes**, jamais au niveau d'un compte individuel [4]. En complément, le rôle Power BI fonctionne en **moindre privilège** : il ne voit que les vues et lit des agrégats sans jamais pouvoir accéder aux comptes [3].",
+          "seconds": 2.67,
+          "cites_a_source": true,
+          "cites_expected_doc": false,
+          "says_not_found": false
+        },
+        {
+          "question": "Qu'est-ce que le biais de censure dans les classements ?",
+          "answer": "Les passages fournis ne traitent du concept de « biais de censure dans les classements ». Le terme *censure* y apparaît uniquement dans le contexte de l'analyse de survie (censure à droite : les spectateurs encore en cours dont on ne connaît pas l'issue) [2][3], ce qui est un mécanisme statistique différent d'un biais dans les classements. Je ne peux pas répondre à cette question à partir de la documentation fournie.",
+          "seconds": 1.26,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Combien d'interactions MyAnimeList sont utilisées ?",
+          "answer": "Le jeu de données principal contient **109 millions d'interactions** issues d'un CSV Kaggle [1]. Ce dataset est arrêté en 2020, et les œuvres plus récentes sont complétées via les API Jikan et AniList sans historique d'interactions [4].",
+          "seconds": 0.5,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Pourquoi Next.js pour le front ?",
+          "answer": "Le choix de Next.js est en réalité imposé par `CLAUDE.md` comme stack de référence, et non justifié par un long comparatif dans la documentation [2]. Côté architecture, Next.js permet au navigateur de ne parler qu'à une seule origine (`frontend/`) qui relaie les appels API vers le backend, ce qui élimine le besoin de CORS et permet l'envoi automatique du cookie de session `httpOnly` [4]. Il apporte aussi le rendu côté serveur avec streaming pour la page d'accueil, des fonctionnalités d'optimisation d'images intégrées et le support de polices auto-hébergées via `next/font`, ce qui limite les appels à des domaines tiers [3] [4].",
+          "seconds": 1.75,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Comment sont traitées les jaquettes floues ?",
+          "answer": "Les passages de documentation fournis ne mentionnent pas de traitement spécifique des jaquettes floues. Ils parlent de la taille (préférence pour `extraLarge` à 460 × 643 px plutôt que `large` à 230 × 322 px), de la source (`default.jpg` = pas de jaquette) et des priorités de remplacement, mais pas du flou en tant que tel [1] [4].",
+          "seconds": 2.47,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        }
+      ]
+    },
+    "openai/gpt-oss-20b": {
+      "answered": 18,
+      "cites_a_source": 0.8888888888888888,
+      "cites_expected_doc": 0.6111111111111112,
+      "says_not_found": 0.1111111111111111,
+      "median_seconds": 0.55,
+      "rows": [
+        {
+          "question": "Pourquoi avoir remplacé Jikan ?",
+          "answer": "Jikan a été remplacé parce qu’il a cessé d’accepter les connexions, ce qui a rendu la collecte de données instable et a entraîné des échecs quotidiens non alertés ; l’API officielle MyAnimeList v2 fournit un accès fiable, nécessite une clé mais garantit la disponibilité [1]. En outre, l’usage de Jikan nécessitait des redirections manuelles pour ne pas exposer le secret , alors que l’API officielle simplifie la gestion des authentifications [1].",
+          "seconds": 0.38,
+          "cites_a_source": true,
+          "cites_expected_doc": false,
+          "says_not_found": false
+        },
+        {
+          "question": "Comment est calculé le taux de drop ?",
+          "answer": "Le taux de drop est défini comme le ratio des drops sur le total des épisodes terminés (dropped + completed).  \nC’est calculé uniquement à partir des lignes **Completed** et **Dropped** :  \n`taux de drop = dropped / (dropped + completed)` [3].",
+          "seconds": 0.23,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Quel modèle prédit le risque de drop et avec quelles métriques ?",
+          "answer": "Le modèle de drop utilisé est un **HistGradientBoostingClassifier** (retenu).  \nSur le jeu de test (313 245 lignes, 5,60 % de drops) il atteint :\n\n| Métrique | Valeur |\n|----------|--------|\n| PR‑AUC   | 0,432 |\n| ROC‑AUC  | 0,901 |\n| F1 drop  | 0,437 |\n| Brier    | 0,0404 |\n| ECE      | 0,0053 |\n\nAu seuil retenu (0,241), la précision est de 0,395 et le rappel de 0,489 [1][3].",
+          "seconds": 0.6,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Comment fonctionne la recommandation ALS ?",
+          "answer": "La recommandation ALS de Tsuzuku est basée sur un modèle d’ALS implicite (rank = 128, regParam = 0,05, maxIter = 10, alpha = 1). Il est entraîné sur les interactions utilisateurs‑titres masquées, puis exporté en tant que modèle servant les requêtes de l’API. Le modèle prédit des scores d’intérêt pour chaque titre, permettant de générer des listes personnalisées via FastAPI, en calculant exactement les mêmes features que lors de l’entraînement pour éviter le « training‑serving skew » [1]. Sur l’ensemble de test, l’ALS implicite atteint une précision@10 de 0,418, un rappel@10 de 0,260 et un NDCG@10 de 0,493, ce qui le place nettement au-dessus de la popularité et de l’ALS explicite [4].",
+          "seconds": 0.4,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Pourquoi une PWA plutôt qu'une application sur les stores ?",
+          "answer": "Tsuzuku privilégie une PWA plutôt que d’y recourir aux stores afin de limiter les coûts et la complexité. En évitant une deuxième base de code native (React Native/Expo) et les frais annuels des boutiques, l’équipe peut concentrer ses efforts sur la partie Data/ML qui constitue la valeur du projet. De plus, la PWA est déployée à partir du même code que le site, sans compte développeur, et permet une installation directe depuis le navigateur grâce au manifeste et au service worker. Cela évite également les contraintes d’Apple qui refuse les applications qui ne sont qu’un site web et les exigences de Capacitor ou de TWA qui restent des pistes pour un éventuel futur App Store. [2][3][4]",
+          "seconds": 0.6,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Où et comment l'application est-elle déployée ?",
+          "answer": "L’application est déployée :\n\n1. **Front‑end** sur Vercel (`tsuzuku-eight.vercel.app`).  \n2. **API, migrations et jobs d’ingestion** sur Google Cloud Run (service + Cloud Scheduler).  \n3. **Base de données** sur Neon (PostgreSQL 16 + pgvector).  \n4. **Modèles** stockés dans un bucket privé Cloud Storage, copiés au démarrage de l’API.\n\nLe pipeline CI/CD est déclenché sur chaque merge vers `main` : le fichier `.github/workflows/deploy.yml` crée les images, pousse un job de migration (exécution de `python -m app.migrate`), déploie l’API Cloud Run, lance les jobs d’ingestion puis effectue un test de fumée (`/health/ready` 200, appel direct 403). GitHub Actions échange un jeton OIDC via **Workload Identity Federation** pour authentifier le déploiement sans clé JSON. L’API refuse les requêtes qui ne portent pas le secret partagé depuis le front, et la limite de connexion est appliquée avec l’IP transmise par le relais de confiance.  [1][2][3][4]",
+          "seconds": 0.67,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Comment les mots de passe sont-ils protégés ?",
+          "answer": "Les mots de passe ne sont jamais stockés tels quels : lors de l’inscription, ils sont hachés avec argon2id (`argon2-cffi`, profil RFC 9106) avant d’être enregistrés. Le hachage est lent et salté (chaque compte reçoit un sel différent) pour rendre les attaques par force brute très coûteuses. Lors de la connexion, le mot de passe fourni est comparé à ce hachage ; si l’email n’existe pas, une vérification argon2 factice est exécutée pour maintenir une durée de réponse identique, évitant ainsi l’énumération de comptes [1][3].",
+          "seconds": 0.55,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Pourquoi Power BI est-il en mode Import et pas DirectQuery ?",
+          "answer": "Power BI est configuré en mode **Import** afin de minimiser les coûts sur la base facturée par temps d’éveil (Neon) et de garantir la stabilité du tableau de bord.  \nEn Import, Power BI copie les données dans sa mémoire locale et exécute les mesures en‑place, ce qui réduit le nombre de requêtes vers Neon ; le DirectQuery, qui interroge la base à chaque clic, serait plus cher et moins performant sur cette infrastructure.  \nDe plus, l’Import permet de cacher les agrégats trop petits grâce au k‑anonymat sans dépendre des tables internes, tandis que DirectQuery resterait exposé aux tables brutes [4].",
+          "seconds": 0.39,
+          "cites_a_source": true,
+          "cites_expected_doc": false,
+          "says_not_found": false
+        },
+        {
+          "question": "Comment sont recommandés les mangas et les manhwas ?",
+          "answer": "Les mangas, manhwas et manhuas sont recommandés grâce à un modèle hybride : on combine un score de contenu (obtenu via des embeddings e5‑small stockés dans pgvector) avec un a priori de popularité. Ce mélange est la seule façon d’obtenir un ranking comparable entre les différents types d’œuvres, car l’ALS ne peut pas traiter les items sans historique d’interaction.  \nAinsi, lorsqu’un utilisateur se trouve sur `/me/recommendations?kind=manga|manhwa|manhua`, la requête renvoie une liste issue de cette fusion, tandis que `/media/{id}/similar` propose une similarité pure (seulement le contenu, sans poids de popularité).  \n[1] [2] [4]",
+          "seconds": 0.6,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Qu'est-ce que l'épisode critique ?",
+          "answer": "L’épisode critique est l’épisode ≥ 1 qui concentre le plus de drops ; en cas d’égalité, c’est l’épisode le plus tôt. Il est publié uniquement si l’anime compte au moins 3 épisodes et si au moins 50 drops ont lieu à un épisode ≥ 1. L’épisode 0 (abandons avant de commencer) est exclu [3].",
+          "seconds": 0.5,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Pourquoi utiliser Airflow pour l'ingestion ?",
+          "answer": "Airflow sert à orchestrer l’ensemble du pipeline d’ingestion : il planifie la tâche quotidienne de récupération des données via Jikan, puis la synchronisation hebdomadaire avec AniList, et gère les dépendances entre ces étapes. Cela permet de lancer les jobs de façon récurrente sans intervention manuelle, de contrôler les autorisations d’écriture (seules les répertoires `data/raw/jikan`, `data/raw/anilist` et `reports/ingestion` sont accessibles) et d’assurer que chaque exécution ne modifie pas les fichiers critiques du projet (CSV Kaggle, rapports de métriques, etc.) [1][3].",
+          "seconds": 0.63,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Quelles données personnelles Tsuzuku collecte-t-il ?",
+          "answer": "Tsuzuku ne collecte que les informations que l’utilisateur lui fournit volontairement.  \nIl expose : le pseudo de l’utilisateur, les notes et avis qu’il laisse sur les animes, mangas ou manhwas, et les risques de drop calculés par le moteur.  \nToutes les autres données restent privées, et un profil reste privé par défaut à moins qu’il ne soit explicitement rendu public par l’utilisateur.  \n[4]",
+          "seconds": 0.51,
+          "cites_a_source": true,
+          "cites_expected_doc": false,
+          "says_not_found": false
+        },
+        {
+          "question": "Pourquoi stocker les données en Parquet ?",
+          "answer": "Les données sont stockées en Parquet parce que ce format colonnaire est compressé et permet de lire uniquement les colonnes nécessaires : « une requête qui lit 2 colonnes ne lit que ces 2 colonnes, et le schéma est stocké avec les données » [1].  \nEn convertissant d’abord les CSV en Parquet typé (couche **staging**) puis en un fichier filtré (couche **clean**), on garde une version fidèle et une version propre sans re‑lire les CSV : « garder les deux permet de mesurer précisément ce que chaque règle retire » [2].  \nEnfin, la conversion réduit la taille du dataset (de 2,9 Go de CSV à ~450 Mo) et facilite les analyses et la production de rapports de qualité [2].",
+          "seconds": 0.69,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Comment l'anonymat est-il garanti dans le tableau de bord ?",
+          "answer": "L’anonymat dans le tableau de bord Power BI est garanti par plusieurs mécanismes :\n\n* Les rapports ne lisent que des **vues `bi`** (15 vues stabilisées) et un rôle lecture‑seule, donc aucune donnée utilisateur n’est accessible directement [3].\n* Le schéma `bi` applique le **k‑anonymat** : aucune agrégation ne s’affiche si elle concerne moins de 5 personnes. Les lignes trop petites sont masquées dans la vue elle-même [3].\n* Le rôle de Power BI possède le principe du **moindre privilège** : il voit uniquement les agrégats, pas les comptes individuels [3].\n\nEn combinant ces mesures, le tableau de bord reste strictement anonyme [3].",
+          "seconds": 0.48,
+          "cites_a_source": true,
+          "cites_expected_doc": false,
+          "says_not_found": false
+        },
+        {
+          "question": "Qu'est-ce que le biais de censure dans les classements ?",
+          "answer": "Le « biais de censure » dans les classements se produit lorsqu’un modèle ne dispose d’informations que sur les éléments que les utilisateurs ont déjà regardés. L’ALS explicite ne s’entraîne donc qu’aux animes qui ont été choisis et vus, laissant les titres non‑regardés totalement hors du champ d’apprentissage ; le classement est donc biaisé en faveur de ces titres déjà observés, ce qui explique pourquoi sa performance de classement est proche de la simple popularité. [5]",
+          "seconds": 0.73,
+          "cites_a_source": false,
+          "cites_expected_doc": false,
+          "says_not_found": false
+        },
+        {
+          "question": "Combien d'interactions MyAnimeList sont utilisées ?",
+          "answer": "Je ne trouve pas dans la documentation une mention du nombre d’interactions provenant directement de MyAnimeList. Les seules données d’interactions mentionnées sont les 109 M interactions du CSV Kaggle [1]. Si vous avez besoin d’une valeur précise pour MyAnimeList, elle n’est pas documentée ici.",
+          "seconds": 0.33,
+          "cites_a_source": true,
+          "cites_expected_doc": false,
+          "says_not_found": true
+        },
+        {
+          "question": "Pourquoi Next.js pour le front ?",
+          "answer": "Next.js est choisi pour garantir un rendu performant et sécurisé tout en respectant les contraintes de design et de sécurité de Tsuzuku.  \nIl permet de servir l’accueil côté serveur avec des sections en streaming, d’utiliser le **routing d’application** (App Router) et la **TypeScript** pour la typage statique, tout en intégrant Tailwind, shadcn/ui et TanStack Query pour l’UI et les données [2].  \nLa stack impose aussi la CSP stricte et l’auto-hébergement des polices via `next/font`, évitant tout contact avec des CDN tiers et assurant la vie privée des utilisateurs [3].  \nEnfin, le front relaie les appels API (`/api/*`) vers le backend, gérant les cookies de session httpOnly sans CORS, ce qui simplifie la sécurité et la communication interne [4].",
+          "seconds": 0.6,
+          "cites_a_source": true,
+          "cites_expected_doc": true,
+          "says_not_found": false
+        },
+        {
+          "question": "Comment sont traitées les jaquettes floues ?",
+          "answer": "Je ne trouve pas d'information sur la façon dont les jaquettes floues sont traitées dans la documentation fournie. [ ]",
+          "seconds": 0.2,
+          "cites_a_source": false,
+          "cites_expected_doc": false,
+          "says_not_found": true
+        }
+      ]
+    }
+  }
+}

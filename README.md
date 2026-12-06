@@ -11,9 +11,9 @@ Next.js.
 Run, base Neon (Francfort). Le premier chargement après une période sans visite prend environ
 5 s (l'API et la base se réveillent : 0 € au repos).
 
-🚧 **En construction** — phases 0 à 13 terminées (pipeline, modèles, API, appli, recos par le
+🚧 **En construction** — phases 0 à 14 terminées (pipeline, modèles, API, appli, recos par le
 contenu, mise en ligne, PWA installable et lisible hors ligne : [/installer](https://tsuzuku-eight.vercel.app/installer),
-tableau de bord Power BI) ; prochaine : assistant IA. Voir [docs/SPEC.md](docs/SPEC.md) pour le cahier des charges et
+tableau de bord Power BI, assistant IA) ; prochaine : README final. Voir [docs/SPEC.md](docs/SPEC.md) pour le cahier des charges et
 [docs/architecture.md](docs/architecture.md) pour l'architecture.
 
 ## Démarrage
@@ -256,6 +256,31 @@ Taux de drop par segment (lâchés / (lâchés + terminés), animes du mart,
 | Tous | 3 339 | 7,5 % |
 
 Choix : [ADR 016](docs/decisions/016-power-bi.md).
+
+## Assistant IA (phase 14)
+
+« Pourquoi cette reco ? » sur chaque carte de Pour toi, et une page **Demande à Tsuzuku** qui
+répond aux questions sur le projet à partir de sa documentation (RAG). Modèles open source sur
+l'**offre gratuite de Groq** (aucun service payant), relais automatique entre modèles si un quota
+est atteint. Choix et limites : [ADR 018](docs/decisions/018-assistant-ia.md).
+
+- **Pas d'invention** : une explication de reco reformule des faits calculés par Tsuzuku (œuvre
+  aimée la plus proche, genres en commun, risque de drop), affichés sous le texte ; une réponse
+  sur le projet ne s'appuie que sur les passages de la doc, cités. Sans passage pertinent, le
+  modèle n'est pas appelé.
+- **Recherche BM25 en mémoire** sur la doc découpée par titre (pas de modèle d'embedding dans
+  l'API). Mesures sur 18 questions ([reports/assistant_eval.json](reports/assistant_eval.json)) :
+  le bon document est dans les 3 premiers passages pour 89 % des questions.
+- **Modèle choisi sur mesures** (mêmes 18 questions) :
+
+| Modèle (Groq, gratuit) | Cite une source | Cite un document attendu | Temps médian |
+|---|---|---|---|
+| Qwen 3.8 27B (retenu) | 100 % | 83 % | 1,08 s |
+| gpt-oss-120b | 78 % | 67 % | 0,71 s |
+| gpt-oss-20b | 89 % | 61 % | 0,55 s |
+
+- Comptes connectés seulement, plafonds quotidiens ; aucune critique ni donnée de compte envoyée ;
+  rétention désactivée chez Groq ([confidentialité](docs/privacy.md)).
 
 ## Ingestion (phase 6)
 

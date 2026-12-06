@@ -67,7 +67,7 @@ jobs:
             --service-account "tsuzuku-api@${{ vars.GCP_PROJECT }}.iam.gserviceaccount.com" \
             --min-instances 0 --max-instances 2 --memory 1Gi --cpu 1 \
             --allow-unauthenticated \
-            --set-secrets DATABASE_URL=database-url:latest,JWT_SECRET=jwt-secret:latest,PROXY_SECRET=proxy-secret:latest \
+            --set-secrets DATABASE_URL=database-url:latest,JWT_SECRET=jwt-secret:latest,PROXY_SECRET=proxy-secret:latest,GROQ_API_KEY=groq-api-key:latest \
             --set-env-vars "MODELS_URI=${{ vars.MODELS_URI }},COOKIE_SECURE=true" \
             --set-env-vars "^@^CORS_ORIGINS=[\"${{ vars.FRONT_ORIGIN }}\"]"
       - name: Ingestion (jobs lancés par Cloud Scheduler)

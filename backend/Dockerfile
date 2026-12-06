@@ -30,6 +30,9 @@ COPY backend/migrations ./migrations
 # Alembic. Fichiers SQL du pipeline copiés tels quels (une seule source, ADR 003), vues Power BI
 # comprises (phase 13, ADR 016).
 COPY pipeline/src/tsuzuku_pipeline/db/schema_catalog.sql pipeline/src/tsuzuku_pipeline/db/schema_mart.sql pipeline/src/tsuzuku_pipeline/db/views_powerbi.sql /app/pipeline-schema/
+# Documentation indexée par l'assistant IA au démarrage (phase 14, ADR 018).
+COPY README.md /app/docs-root/README.md
+COPY docs /app/docs-root/docs
 # Dossier des modèles accessible en écriture à l'utilisateur de l'API : en production, les
 # modèles y sont copiés depuis Cloud Storage au démarrage (MODELS_URI).
 RUN mkdir -p /models && chown api /models
@@ -38,7 +41,8 @@ ENV PATH=/app/backend/.venv/bin:$PATH \
     MODELS_DIR=/models \
     PIPELINE_SCHEMA_DIR=/app/pipeline-schema \
     ALEMBIC_CONFIG=/app/backend/alembic.ini \
-    SETTINGS_FILE=/app/config/settings.yaml
+    SETTINGS_FILE=/app/config/settings.yaml \
+    DOCS_ROOT=/app/docs-root
 USER api
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

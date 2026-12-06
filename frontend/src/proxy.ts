@@ -34,6 +34,7 @@ export const config = {
     "/onboarding/:path*",
     "/compte/:path*",
     "/pour-toi/:path*",
+    "/assistant/:path*",
     "/api/:path*",
   ],
 };

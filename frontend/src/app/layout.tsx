@@ -63,12 +63,21 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <footer className="border-t border-line pb-24 md:pb-0">
           <div className="mx-auto flex max-w-page flex-wrap justify-between gap-4 px-5 py-6 text-small text-ink-2 md:px-8 lg:px-10">
             <p>Fiches et couvertures : MyAnimeList (API officielle et dataset Kaggle 2020), AniList, Kitsu.</p>
-            <Link
-              href="/confidentialite"
-              className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
-            >
-              Confidentialité
-            </Link>
+            <div className="flex gap-6">
+              <Link
+                href="/assistant"
+                prefetch={false}
+                className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+              >
+                Demande à Tsuzuku
+              </Link>
+              <Link
+                href="/confidentialite"
+                className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+              >
+                Confidentialité
+              </Link>
+            </div>
           </div>
         </footer>
       </body>

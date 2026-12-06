@@ -5,6 +5,7 @@
  */
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { RecoCard } from "@/components/reco-card";
@@ -82,6 +83,14 @@ export function ForYouPage() {
         <Shelf id="mangas" title="Mangas" kinds={MANGA} card={card} />
         <Shelf id="manhwas" title="Manhwas et manhuas" kinds={MANHWA} card={card} />
       </section>
+
+      <p className="text-ink-2">
+        Une question sur le fonctionnement de Tsuzuku ?{" "}
+        <Link href="/assistant" prefetch={false} className="text-ink underline underline-offset-4">
+          Demande à Tsuzuku
+        </Link>
+        .
+      </p>
 
       <p aria-live="polite" className="sr-only">
         {message}

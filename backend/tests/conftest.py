@@ -220,15 +220,18 @@ def make_client(pg_url, catalog, models_dir):
     clients = []
 
     def factory(models=None, database_url=None, jwt_secret=TEST_JWT_SECRET,
-                rules=None, proxy_secret=None, **rule_changes):  # fmt: skip
+                rules=None, proxy_secret=None, llm_transport=None, groq_api_key=None,
+                **rule_changes):  # fmt: skip
+        # groq_api_key passé explicitement (None par défaut) : la clé du .env local n'est jamais
+        # lue par les tests, qui n'appellent donc jamais Groq.
         settings = Settings(database_url=database_url or pg_url, models_dir=models or models_dir,
                             settings_file=REPO_ROOT / "config" / "settings.yaml",
                             jwt_secret=jwt_secret, cookie_secure=True,
-                            proxy_secret=proxy_secret)  # fmt: skip
+                            proxy_secret=proxy_secret, groq_api_key=groq_api_key)  # fmt: skip
         rules = rules or load_rules(settings.settings_file)
         if rule_changes:
             rules = rules.model_copy(update=rule_changes)
-        app = create_app(settings, rules)
+        app = create_app(settings, rules, llm_transport=llm_transport)
         # HTTPS : le cookie de session est `Secure`, le client ne le renverrait pas en http.
         client = TestClient(app, base_url="https://testserver")
         client.__enter__()  # déclenche le lifespan (chargement des modèles)

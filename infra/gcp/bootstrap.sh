@@ -2,7 +2,7 @@
 # Mise en place Google Cloud de Tsuzuku (phase 11, ADR 014). Idempotent : relançable sans risque.
 #
 #   PROJECT_ID=… bash infra/gcp/bootstrap.sh <étape>
-#   Étapes, dans l'ordre : base, budget, secrets, mal_secret, github, (1er déploiement), schedulers,
+#   Étapes, dans l'ordre : base, budget, secrets, mal_secret, groq_secret, github, (1er déploiement), schedulers,
 #   monitoring
 #
 # À BLANC par défaut (DRY_RUN=1) : chaque commande est affichée, rien n'est exécuté. Relancer avec
@@ -117,6 +117,15 @@ mal_secret() {  # identifiant d'application MyAnimeList (ADR 017), lu dans .env,
     --member "serviceAccount:$(sa tsuzuku-ingest)" --role roles/secretmanager.secretAccessor
 }
 
+groq_secret() {  # clé de l'offre gratuite de Groq (assistant, ADR 018), lue dans .env
+  local value
+  value=$(sed -n 's/^GROQ_API_KEY=//p' .env 2>/dev/null | tr -d '\r\n')
+  [[ -n "$value" ]] || { echo "GROQ_API_KEY absent de .env" >&2; exit 1; }
+  printf '%s' "$value" | secret_from_stdin groq-api-key
+  run gcloud secrets add-iam-policy-binding groq-api-key \
+    --member "serviceAccount:$(sa tsuzuku-api)" --role roles/secretmanager.secretAccessor
+}
+
 schedulers() {  # après le premier déploiement (les jobs doivent exister)
   for job in tsuzuku-mal-daily tsuzuku-anilist-weekly; do
     run gcloud run jobs add-iam-policy-binding "$job" --region "$REGION" \
@@ -160,7 +169,7 @@ monitoring() {
 }
 
 case "${1:-}" in
-  base | budget | secrets | mal_secret | github | schedulers | monitoring) "$1" ;;
-  *) echo "Usage : $0 base|budget|secrets|mal_secret|github|schedulers|monitoring" >&2; exit 2 ;;
+  base | budget | secrets | mal_secret | groq_secret | github | schedulers | monitoring) "$1" ;;
+  *) echo "Usage : $0 base|budget|secrets|mal_secret|groq_secret|github|schedulers|monitoring" >&2; exit 2 ;;
 esac
 [[ "$DRY_RUN" == "1" ]] && echo "(à blanc : rien n'a été exécuté ; DRY_RUN=0 pour appliquer)"

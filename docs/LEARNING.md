@@ -712,3 +712,44 @@ repli en direct dans `/trending` retiré (l'API web n'a pas à détenir l'identi
 3. *Comment sais-tu qu'un job de données fonctionne en production ?* — Contrôle qualité à chaque
    exécution, rapport JSON, et maintenant une alerte e-mail sur tout échec de job ; avant, seule
    l'API était surveillée.
+
+## Phase 14 — Assistant IA : explications des recos et questions sur la doc (2026-12-07)
+**Ce qui a été construit :** `POST /me/assistant` : « Pourquoi cette reco ? » sur chaque carte de
+Pour toi, et une page « Demande à Tsuzuku » qui répond à partir de la documentation du projet
+(RAG). Modèles open source sur l'offre gratuite de Groq, relais automatique entre modèles.
+
+**Concepts clés :**
+- *RAG (génération augmentée par la recherche)* : on cherche d'abord les passages utiles de la doc,
+  puis le modèle répond à partir d'eux seuls, en les citant. Sans ça, testé : les modèles
+  inventaient le sens de « épisode critique » (« point culminant ») au lieu de celui de Tsuzuku
+  (l'épisode qui concentre le plus de drops).
+- *BM25* : classement de passages par les mots de la question, pondéré par leur rareté dans le
+  corpus et la longueur du passage. Ici, sur 279 passages, sans modèle d'embedding dans l'API.
+- *Réglage mesuré* : radical de 6 lettres et titres comptés double, choisis parce qu'ils font
+  passer le rappel@3 de 0,72 à 0,89 sur 18 questions (`reports/assistant_eval.json`) ; réglé et
+  mesuré sur les mêmes questions, donc un peu optimiste.
+- *Ancrer un modèle sur des faits* : l'explication d'une reco reformule des faits calculés par
+  Tsuzuku (œuvre aimée la plus proche, genres communs, risque de drop), affichés sous le texte.
+  Le modèle n'a pas le droit d'en ajouter.
+- *Choisir un modèle sur des mesures* : sur 18 questions, Qwen 3.8 27B cite une source dans
+  100 % de ses réponses et un document attendu dans 83 % (gpt-oss-120b : 78 % et 67 %). Relu à
+  la main : Qwen dit quand la doc ne répond pas, gpt-oss-120b invente parfois. Qwen passe premier.
+- *Relais entre offres gratuites* : sur une limite atteinte (429), une panne ou une réponse vide,
+  le modèle suivant prend le relais ; chaque modèle a son propre quota gratuit.
+
+**Pourquoi ce choix :** Claude écarté (payant, refusé par Royston) ; modèle hébergé soi-même
+écarté (pas de GPU sur Cloud Run, budget de 5 €) ; offre gratuite de Gemini écartée (données
+réutilisées par Google) ; dépôts « LLM gratuit » non officiels écartés (conditions d'utilisation,
+données des membres) ; RAG vectoriel écarté pour l'instant (PyTorch dans l'API pour 279
+passages). Voir [ADR 018](decisions/018-assistant-ia.md).
+
+**3 questions d'entretien possibles :**
+1. *Comment empêches-tu ton assistant d'inventer ?* — Il ne reçoit que des passages de la doc ou
+   des faits calculés, avec l'ordre de ne rien ajouter et de citer ; sans passage pertinent, le
+   modèle n'est même pas appelé. Et on mesure : part des réponses qui citent un document attendu.
+2. *Pourquoi BM25 et pas des embeddings ?* — 279 passages : un classement lexical bien réglé
+   suffit et se mesure (rappel@3 de 0,89) ; les embeddings demanderaient PyTorch dans l'API
+   (≈ 1 Go, démarrage à froid plus lent) pour un gain à démontrer.
+3. *Ton fournisseur gratuit coupe : que se passe-t-il ?* — Le client passe au modèle suivant ; si
+   tous échouent, 503 clair, et la question n'est pas comptée dans le plafond. Changer de
+   fournisseur, c'est une variable d'environnement : le code ne dépend pas de Groq.

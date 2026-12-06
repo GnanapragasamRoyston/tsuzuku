@@ -368,6 +368,28 @@ Hauteur min 44 px, padding horizontal 16 à 24 px. Bouton icône seule : 44 × 4
 - **Pages `/installer` et `/hors-ligne`** : écrans *stables* de type formulaire (une colonne,
   480 px max) ; titre `h1`, étapes en liste numérotée, aucun visuel décoratif.
 
+### 5.11 Assistant (phase 14, ADR 018)
+Deux usages, toujours présentés comme des **réponses générées**, jamais comme la voix de l'équipe :
+- **« Pourquoi cette reco ? »** sur chaque carte de « Pour toi » (bouton **discret**, sous
+  « Parce que tu as aimé X »). Au clic : état chargement du § 5 (« Un instant… »,
+  `aria-busy`), puis, sous le bouton, l'explication en `body` `ink` (2 à 3 phrases), annoncée
+  par `role="status"`. Dessous, un `<details>` « Faits utilisés » (`small` `ink-2`) liste les
+  faits envoyés au modèle, et une ligne `small` `ink-2` dit d'où vient le texte : « Généré par un
+  modèle open source (qwen3.8-27b) à partir de ces faits. », avec le modèle qui a réellement
+  répondu (renvoyé par l'API : un modèle de relais peut prendre le relais) Le bouton disparaît une fois
+  l'explication affichée (pas de nouvelle demande pour la même carte).
+- **Page `/assistant`, « Demande à Tsuzuku »** : écran *stable* de type formulaire (une colonne,
+  560 px max, token `prose` : une réponse se lit comme un paragraphe). `h1`, une phrase d'introduction en `ink-2`, champ multiligne « Ta question »
+  (§ 5.8, 3 lignes, aide « 500 caractères au plus »), bouton **primaire** « Demander » (la seule
+  action corail de l'écran). Sous le champ, trois questions d'exemple en boutons discrets qui
+  remplissent le champ. La réponse s'affiche dans un bloc `surface`, rayon `lg`, filet `line` :
+  texte `body`, puis « Sources » en liste numérotée (`small` : « [1] ADR 016 — Power BI › Mode
+  Import »), puis la ligne d'origine du texte comme ci-dessus.
+- Accès : comptes connectés (comme Pour toi). Lien vers `/assistant` en bas de « Pour toi » et
+  dans le pied de page ; pas d'entrée de plus dans la barre mobile (4 entrées, § 5.9).
+- Erreurs (§ 7) : plafond atteint, assistant indisponible, aucune source trouvée (pas une erreur :
+  texte en `ink-2`). Jamais de corail pour une erreur de l'assistant.
+
 ---
 
 ## 6. Mouvement
@@ -413,6 +435,11 @@ Exemples de micro-textes :
 | hors ligne, bandeau | Hors ligne. Ta liste et les fiches déjà vues restent consultables ; les modifications reviendront avec le réseau. |
 | invitation à installer | Garde Tsuzuku sur ton écran d'accueil : il s'ouvre comme une appli, même sans réseau. |
 | proposition envoyée | Merci, on la vérifie avant de l'afficher. |
+| assistant, bouton sur une reco | Pourquoi cette reco ? |
+| assistant, page | Demande à Tsuzuku · Pose une question sur le fonctionnement de Tsuzuku : recos, risque de drop, données, déploiement. Les réponses viennent de la documentation du projet. |
+| assistant, origine du texte | Généré par un modèle open source (qwen3.8-27b) à partir de ces faits. (le modèle réel) |
+| assistant, plafond atteint | Tu as posé beaucoup de questions aujourd'hui. Réessaie demain. |
+| assistant, indisponible | L'assistant ne répond pas pour le moment. Réessaie dans quelques minutes. |
 
 ---
 

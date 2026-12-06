@@ -155,6 +155,20 @@ test("inscription → onboarding → recos → ajout → +1 ép. → fiche et no
   await expect(manhwas.getByText(/Parce que tu as aimé Anime de test/).first()).toBeVisible();
   await checkScreen(page, "pour-toi");
 
+  // 8 bis. Assistant (phase 14, ADR 018). L'API e2e n'a pas de clé Groq : l'assistant est
+  // désactivé (503), et le front le dit sans corail ni détail technique (DESIGN.md § 5.11).
+  await manhwas.getByRole("button", { name: /Pourquoi Manhwa de test t'est recommandé/ }).click();
+  await expect(manhwas.getByText("L'assistant ne répond pas pour le moment.", { exact: false })).toBeVisible();
+  await page.getByRole("link", { name: "Demande à Tsuzuku" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Demande à Tsuzuku" })).toBeVisible();
+  await page.getByRole("button", { name: "Pourquoi Power BI est-il en mode Import ?" }).click();
+  await expect(page.getByLabel("Ta question")).toHaveValue("Pourquoi Power BI est-il en mode Import ?");
+  await page.getByRole("button", { name: "Demander" }).click();
+  // « :visible » : Next garde Pour toi montée (masquée) après la navigation, avec son propre
+  // message de l'assistant (même piège qu'en phase 8).
+  await expect(page.locator("p:visible", { hasText: "L'assistant ne répond pas pour le moment." })).toBeVisible();
+  await checkScreen(page, "assistant");
+
   // 9. Retour à l'accueil connecté : plus de « J'ai déjà un compte » (bug de prod du 2026-11-24,
   // la personne se croyait déconnectée), mais ses recos et sa liste.
   await page.getByRole("link", { name: "Tsuzuku, accueil" }).click();

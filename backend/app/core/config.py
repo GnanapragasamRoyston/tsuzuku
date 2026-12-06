@@ -9,6 +9,7 @@ Deux sources, deux rôles :
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, Field, SecretStr
@@ -29,6 +30,24 @@ class AuthRules(BaseModel):
     password_max_length: int = Field(ge=8)
     login_limit: RateLimit
     register_limit: RateLimit
+
+
+class AssistantRules(BaseModel):
+    """Assistant IA (phase 14, ADR 018). Le fournisseur et sa clé viennent de l'environnement
+    (LLM_PROVIDER, GROQ_API_KEY) ; ici, les règles du produit."""
+
+    base_url: str
+    # Modèles essayés dans l'ordre : sur limite atteinte, erreur serveur ou délai, le suivant.
+    models: list[str] = Field(min_length=1)
+    timeout_s: float = Field(gt=0)
+    max_completion_tokens: int = Field(ge=64)
+    reasoning_effort: str
+    doc_sources: list[str] = Field(min_length=1)
+    passages: int = Field(ge=1)
+    passage_max_chars: int = Field(ge=200)
+    question_max_length: int = Field(ge=10)
+    per_user_per_day: int = Field(ge=1)
+    global_per_day: int = Field(ge=1)
 
 
 class ApiRules(BaseModel):
@@ -55,6 +74,7 @@ class ApiRules(BaseModel):
     similar_default_k: int = Field(ge=1)
     similar_max_k: int = Field(ge=1)
     auth: AuthRules
+    assistant: AssistantRules
 
 
 class Settings(BaseSettings):
@@ -77,6 +97,13 @@ class Settings(BaseSettings):
     proxy_secret: SecretStr | None = None
     # Cookie `Secure` : envoyé seulement en HTTPS. À désactiver UNIQUEMENT en local, en http.
     cookie_secure: bool = True
+    # Assistant IA (phase 14, ADR 018) : « groq » (offre gratuite) ou « none » (désactivé, 503).
+    # Sans clé, l'assistant est aussi désactivé : l'API démarre quand même.
+    llm_provider: Literal["groq", "none"] = "groq"
+    groq_api_key: SecretStr | None = None
+    # Racine où se trouvent README.md et docs/ (indexés pour l'assistant) ; en Docker, copiés
+    # dans l'image.
+    docs_root: Path = REPO_ROOT
 
 
 def load_rules(path: Path) -> ApiRules:
