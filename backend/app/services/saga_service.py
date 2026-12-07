@@ -17,6 +17,9 @@ from app.db.models import Media, MediaSaga
 # Année inconnue : après les autres (« du plus ancien au plus récent »).
 _NO_YEAR = 10_000
 
+# Formats qui ne sont pas une saison à regarder avant la suite (catalog.media.format).
+NOT_A_SEASON = ("Special", "TV Special", "Music", "PV", "CM", "ONE_SHOT")
+
 
 def series_refs(session: Session, media_ids: Iterable[int]) -> dict[int, dict[str, Any]]:
     """{media_id: {id, order, name}} : la série de chaque œuvre (id et titre de sa première
@@ -83,16 +86,18 @@ class Membership:
 def regroup(
     candidates: list[int],
     membership: dict[int, Membership],
-    chains: dict[int, list[int]],
+    chains: dict[int, list[tuple[int, int]]],
     known: set[int],
     k: int,
 ) -> list[tuple[int, int | None]]:
     """[(candidat gardé, remplaçant ou None)] : k au plus, dans l'ordre du modèle.
 
+    `chains` = {series_id: [(series_order, media_id)]} des vraies saisons (sans spéciaux), triées.
     - une seule carte par saga (la mieux classée) : sinon les suites d'une série qu'on aime
       rempliraient « Pour toi » ;
-    - une suite dont le début n'est ni dans la liste ni aimé est remplacée par la première saison
-      manquante (`known` = liste + choix d'onboarding) : on ne conseille pas de commencer par la 2.
+    - un candidat dont une saison antérieure n'est ni dans la liste ni aimée est remplacé par la
+      première de ces saisons (`known` = liste + choix d'onboarding) : on ne conseille pas de
+      commencer par la 2, ni par un récap de la 1.
     """
     seen_sagas: set[int] = set()
     picks: list[tuple[int, int | None]] = []
@@ -103,10 +108,16 @@ def regroup(
             if own.saga_id in seen_sagas:
                 continue
             seen_sagas.add(own.saga_id)
-            chain = chains.get(own.series_id, [])
-            first_missing = next((m for m in chain if m not in known), media_id)
-            if first_missing != media_id and chain.index(first_missing) < chain.index(media_id):
-                replacement = first_missing
+            # Comparaison par position dans la série : vaut aussi pour un candidat absent de la
+            # chaîne (un spécial), qui ne sert lui-même jamais de remplaçant.
+            replacement = next(
+                (
+                    m
+                    for order, m in chains.get(own.series_id, [])
+                    if order < own.series_order and m not in known
+                ),
+                None,
+            )
         picks.append((media_id, replacement))
         if len(picks) == k:
             break
@@ -124,14 +135,19 @@ def regroup_recos(
     )
     membership = {r.media_id: Membership(r.saga_id, r.series_id, r.series_order) for r in rows}
     series_ids = {m.series_id for m in membership.values()}
-    chains: dict[int, list[int]] = {}
+    chains: dict[int, list[tuple[int, int]]] = {}
     if series_ids:
+        # Seules les vraies saisons peuvent remplacer une suite : pas un récap, un clip ou un
+        # pilote (vu en prod : « SAO: Extra Edition » proposé avant SAO II). Un format inconnu
+        # (NULL) reste dans la chaîne.
         for r in session.scalars(
             select(MediaSaga)
+            .join(Media, Media.id == MediaSaga.media_id)
             .where(MediaSaga.series_id.in_(series_ids))
+            .where(Media.format.is_(None) | Media.format.not_in(NOT_A_SEASON))
             .order_by(MediaSaga.series_order, MediaSaga.media_id)
         ):
-            chains.setdefault(r.series_id, []).append(r.media_id)
+            chains.setdefault(r.series_id, []).append((r.series_order, r.media_id))
     picks = regroup(ids, membership, chains, known, k)
     wanted = [r for _, r in picks if r is not None]
     replacements = (

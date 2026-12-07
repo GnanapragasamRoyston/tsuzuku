@@ -58,6 +58,11 @@ phase 6 (ADR 007).
   plus de candidats que de cartes affichées (`CANDIDATES_PER_CARD`), pour que le dédoublonnage
   ne vide pas la liste. L'explication « Pourquoi cette reco ? » refait le même calcul, sinon la
   1re saison affichée serait « hors des recos » (404).
+  Seules les vraies saisons (TV, film, OAV, ONA, manga) peuvent remplacer une suite : pas un
+  récap, un clip ou un pilote (`NOT_A_SEASON`). Vu en production le 2026-12-07 : le récap « Sword
+  Art Online: Extra Edition » (format Special) était proposé « à voir d'abord » avant SAO II.
+  À l'inverse, un spécial recommandé lui-même cède la carte à la première vraie saison non vue
+  qui le précède dans la série (on ne commence pas par le récap de la saison 1).
 - **Fiche** : section « Dans la même saga » (saisons numérotées « N° 2 », puis le reste de la
   saga, 12 œuvres au plus) ; « Dans le même esprit » n'y reprend plus les œuvres de la saga.
 - **Ma liste** : dans un onglet, les saisons d'une même série se replient sous la plus avancée.

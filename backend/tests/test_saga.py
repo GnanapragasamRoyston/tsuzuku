@@ -92,3 +92,30 @@ def test_a_recommended_sequel_is_replaced_by_the_first_missing_season(pg_url, sa
         ("Anime 8", None),
     ]
     assert (out[0]["score"], out[0]["because"]) == (0.9, "Anime 5")
+
+
+def test_a_special_is_never_proposed_instead_of_a_season(pg_url, saga):
+    """Vu en prod : le récap « SAO: Extra Edition » (Special) remplaçait SAO II. Seules les vraies
+    saisons (TV, film, OAV, ONA, manga) peuvent remplacer une suite."""
+    from sqlalchemy.orm import Session
+
+    from app.db.models import Media
+    from app.db.session import make_engine
+    from app.services.saga_service import regroup_recos
+
+    with psycopg.connect(pg_url, autocommit=True) as conn:
+        old = conn.execute("SELECT format FROM catalog.media WHERE id = %s", (saga[2],)).fetchone()[
+            0
+        ]
+        conn.execute("UPDATE catalog.media SET format = 'Special' WHERE id = %s", (saga[2],))
+    engine = make_engine(pg_url)
+    try:
+        with Session(engine) as session:
+            three = session.get(Media, saga[3])
+            out = regroup_recos(session, [{"media": three, "score": 1.0}], known={saga[1]}, k=5)
+    finally:
+        engine.dispose()
+        with psycopg.connect(pg_url, autocommit=True) as conn:
+            conn.execute("UPDATE catalog.media SET format = %s WHERE id = %s", (old, saga[2]))
+    # Anime 1 vu, Anime 2 est un spécial : la saison 3 est la bonne reco, sans remplacement.
+    assert [(i["media"].title, i["series_next"]) for i in out] == [("Anime 3", None)]
