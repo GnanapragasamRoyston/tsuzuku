@@ -790,3 +790,41 @@ Monogatari, dont les titres ne se ressemblent pas ; saga calculée dans l'API à
 3. *Pourquoi calculer les sagas dans le pipeline et pas dans l'API ?* — Le calcul porte sur tout
    le graphe (19 615 liens) et ne change qu'avec les données AniList, une fois par semaine ;
    l'API lit une table indexée, et le remplacement se fait d'un bloc dans une transaction.
+
+## Phase 15 — README final et réparation des synopsis (2026-12-07)
+**Ce qui a été construit :** un README de portfolio (captures de la production, chiffres tous
+sourcés dans `reports/`, résumé en anglais, détails déplacés dans `docs/api.md` et
+`docs/ingestion.md`) ; la réparation des synopsis tronqués du dataset depuis l'API MyAnimeList.
+
+**Concepts clés :**
+- *Regarder ses propres captures* : les captures du README ont montré deux défauts que les tests
+  ne voyaient pas : un synopsis qui commençait au milieu d'un mot, et un épisode spécial proposé
+  « à voir d'abord » avant une vraie saison. Un test vérifie la règle qu'on a écrite, pas ce que
+  l'utilisateur voit.
+- *Remonter à la source d'un défaut* : le texte était coupé dès le CSV Kaggle, pas par Spark ni par
+  l'API. On ne répare pas ça dans le pipeline : il faut une source externe qui a gardé les lettres
+  perdues.
+- *Ingestion idempotente et reprise* : chaque anime demandé est noté avec son résultat ; un
+  passage interrompu reprend là où il s'était arrêté (au plus un lot de 50 est redemandé). Seul un
+  échec réseau n'est pas noté, pour être retenté.
+- *Les écritures concurrentes sur une même colonne* : deux traitements écrivent
+  `catalog.media.synopsis` (le chargement du CSV et la réparation). Sans règle de priorité, le
+  plus récent gagne, et un `make spark` aurait défait la réparation. Le chargement garde donc un
+  synopsis réparé, comme il garde une jaquette validée.
+
+**Pourquoi ce choix :** AniList écarté (textes rédigés autrement, impossible de vérifier que c'est
+le même synopsis) ; tout réparer d'un coup en production écarté (près de 2 heures en local, pour
+un job limité à 30 minutes) : au plus 900 animes et 15 minutes par jour dans le job quotidien.
+Les textes réécrits chez MAL depuis 2020 sont pris quand même, mais comptés à part : l'appel par
+`mal_id` garantit que c'est la même œuvre.
+Voir [ADR 020](decisions/020-synopsis.md).
+
+**3 questions d'entretien possibles :**
+1. *Comment détectes-tu un synopsis tronqué ?* — Il commence par une minuscule, ce qu'aucune
+   fiche complète ne fait. Pour confirmer qu'on a retrouvé le même texte, le texte tronqué doit
+   apparaître à 12 caractères au plus du début de la fiche complète.
+2. *Pourquoi ne pas tout réparer en une fois ?* — 5 266 appels à une requête par seconde,
+   près de 2 heures mesurées en local, bien au-delà de la limite de 30 minutes du job. Les plus
+   populaires passent d'abord, donc les fiches les plus vues sont réparées dès le premier jour.
+3. *Que se passe-t-il si quelqu'un relance tout le pipeline Spark ?* — Le chargement relit le CSV
+   tronqué, mais ne remplace pas un synopsis noté comme réparé. Un test le vérifie.
