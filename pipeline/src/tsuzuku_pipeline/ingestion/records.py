@@ -72,15 +72,20 @@ class StatsRecord:
 
 _TAGS = re.compile(r"<[^>]+>")
 _SPACES = re.compile(r"[ \t]+")
+# Mention de l'équipe de rédaction de MAL en fin de synopsis : absente du dataset 2020, retirée
+# pour que les fiches réparées (ADR 020) ressemblent aux autres.
+_MAL_CREDIT = re.compile(r"\s*\[Written by MAL Rewrite\]\s*$")
 
 
 def clean_text(text: str | None) -> str | None:
-    """Synopsis lisible : balises HTML retirées, entités décodées, espaces normalisés."""
+    """Synopsis lisible : balises HTML retirées, entités décodées, espaces normalisés, mention
+    « [Written by MAL Rewrite] » retirée."""
     if not text:
         return None
     out = _TAGS.sub(" ", text.replace("<br>", "\n").replace("<br/>", "\n"))
     out = _SPACES.sub(" ", unescape(out))
     out = "\n".join(line.strip() for line in out.splitlines())
+    out = _MAL_CREDIT.sub("", out)
     return re.sub(r"\n{3,}", "\n\n", out).strip() or None
 
 

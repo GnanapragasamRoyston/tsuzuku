@@ -62,6 +62,13 @@ def test_clean_text_handles_empty():
     assert clean_text("") is None and clean_text(None) is None
 
 
+def test_clean_text_drops_the_mal_rewrite_credit():
+    # Absente du dataset 2020 : sinon seules les fiches réparées (ADR 020) l'afficheraient.
+    assert clean_text("A story.\n\n[Written by MAL Rewrite]") == "A story."
+    assert clean_text("A story. [Written by MAL Rewrite]  ") == "A story."
+    assert clean_text("[Written by MAL Rewrite]") is None
+
+
 CDN = "https://s4.anilist.co/file/anilistcdn/media/manga/cover"
 
 

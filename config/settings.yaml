@@ -148,6 +148,11 @@ ingestion:
     # « Un échec isolé ne fait pas tomber le DAG » (SPEC § 9) ; au-delà de cette part d'animes en
     # échec, la tâche échoue (problème systémique, pas isolé).
     max_failure_share: 0.2
+    # Synopsis tronqués du dataset 2020 (ADR 020) : au plus 900 fiches (15 min à 1 req/s) et
+    # 15 minutes par passage du job quotidien, tué à 30 min. 5 266 à réparer : 8 passages en
+    # local (reports/exploration_2026-12-07.json), soit environ une semaine en production.
+    synopsis_max_per_run: 900
+    synopsis_max_minutes: 15
   anilist:
     url: https://graphql.anilist.co
     # Limite lue dans les en-têtes le 2026-11-20 : X-RateLimit-Limit = 30 (requêtes/min). Le client

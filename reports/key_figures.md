@@ -1,6 +1,6 @@
 # Chiffres clés — Tsuzuku
 
-Généré le 2026-12-07T09:23:07Z par `make figures`.
+Généré le 2026-12-07T22:44:42Z par `make figures`.
 Sources :
 - `reports/data_quality.json` (généré le 2026-11-16T11:16:43Z)
 - `reports/marts_summary.json` (généré le 2026-11-16T11:18:57Z)
@@ -340,3 +340,5 @@ Sources :
 - **anime_covers_first_run** (phase 8) — make covers le 2026-11-21 (jobs.anilist_covers, AniList par idMal) : sortie de la commande et rapport reports/ingestion/covers_2026-11-21.json ; voir ADR 009 — `reports/exploration_2026-11-20.json`
 - **anilist_relations_first_fetch** (phase sagas) — make sagas (tâche relations), journal du 2026-12-07 ; durée = horodatage de fin moins celui de la ligne qui la précède (vues Power BI appliquées) — `reports/exploration_2026-12-07.json`
 - **sagas_build** (phase sagas) — make sagas (tâche sagas), reports/ingestion/sagas_2026-12-07.json — `reports/exploration_2026-12-07.json`
+- **synopsis_truncation** (phase 15 (ADR 020)) — data/raw/anime_with_synopsis.csv (Kaggle 2020) : synopsis non vides, hors « No synopsis » ; tronqué = commence par une lettre minuscule — `reports/exploration_2026-12-07.json`
+- **synopsis_repair_local** (phase 15 (ADR 020)) — make synopses répété jusqu'à épuisement de la file (journal de la boucle : passages et animes demandés par passage), base locale, le 2026-12-07 ; comptes lus dans catalog.synopsis_fetch (résultat par anime) et catalog.media (animes encore tronqués) — `reports/exploration_2026-12-07.json`

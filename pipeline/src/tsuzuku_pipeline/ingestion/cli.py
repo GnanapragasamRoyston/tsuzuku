@@ -22,6 +22,8 @@ CHAINS = {
         ("fetch_stats", jobs.mal_fetch_stats),
         ("load", jobs.mal_load),
         ("quality_check", jobs.mal_quality),
+        # Synopsis tronqués du dataset 2020 (ADR 020) : quelques centaines par jour, puis plus rien.
+        ("synopses", jobs.mal_synopses),
     ),
     "anilist-weekly": (
         ("fetch_pages", jobs.anilist_fetch),
@@ -37,6 +39,8 @@ CHAINS = {
         ("relations", jobs.anilist_relations),
         ("sagas", jobs.sagas_build),
     ),
+    # Lancé à la main (make synopses) : synopsis tronqués du dataset 2020 (ADR 020).
+    "synopses": (("synopses", jobs.mal_synopses),),
 }
 
 
@@ -54,7 +58,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "task",
         choices=["covers", "covers-report", "anime-tags", *CHAINS],
-        help="covers, covers-report, anime-tags, sagas (à la main) ; "
+        help="covers, covers-report, anime-tags, sagas, synopses (à la main) ; "
         "mal-daily, anilist-weekly (production)",
     )
     parser.add_argument(

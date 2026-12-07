@@ -13,7 +13,7 @@ DAY = dt.date(2026, 11, 23)
 def test_chains_mirror_the_airflow_dags():
     # Mêmes noms de tâches, même ordre que pipeline/dags (test_dags.py vérifie le côté Airflow).
     assert [n for n, _ in cli.CHAINS["mal-daily"]] == [
-        "collect", "fetch_stats", "load", "quality_check"]  # fmt: skip
+        "collect", "fetch_stats", "load", "quality_check", "synopses"]  # fmt: skip
     assert [n for n, _ in cli.CHAINS["anilist-weekly"]] == [
         "fetch_pages", "load", "quality_check", "anime_covers", "relations", "sagas"]  # fmt: skip
 

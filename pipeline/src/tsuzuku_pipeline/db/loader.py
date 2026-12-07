@@ -191,6 +191,16 @@ def _copy(conn: psycopg.Connection, table: str | sql.Composable, columns: Sequen
 KAGGLE_SOURCE = "mal_kaggle_2020"
 
 
+# Le CSV Kaggle garde ses synopsis tronqués : un synopsis réparé depuis MyAnimeList (ADR 020) ne
+# doit pas être écrasé par un nouveau chargement, sinon synopsis_fetch, qui le marque comme
+# traité, empêcherait de le réparer de nouveau.
+_KEEP_REPAIRED_SYNOPSIS = sql.SQL(
+    "synopsis = CASE WHEN EXISTS (SELECT 1 FROM catalog.synopsis_fetch f"
+    " WHERE f.media_id = catalog.media.id AND f.outcome IN ('restored', 'replaced'))"
+    " THEN catalog.media.synopsis ELSE EXCLUDED.synopsis END"
+)
+
+
 def upsert_media(
     conn: psycopg.Connection,
     media: Iterable[Sequence],
@@ -209,7 +219,9 @@ def upsert_media(
     """
     cols = sql.SQL(", ").join(map(sql.Identifier, MEDIA_COLUMNS))
     updates = sql.SQL(", ").join(
-        sql.SQL("{c} = EXCLUDED.{c}").format(c=sql.Identifier(c))
+        _KEEP_REPAIRED_SYNOPSIS
+        if c == "synopsis"
+        else sql.SQL("{c} = EXCLUDED.{c}").format(c=sql.Identifier(c))
         for c in MEDIA_COLUMNS
         if c not in ("kind", "mal_id")
     )

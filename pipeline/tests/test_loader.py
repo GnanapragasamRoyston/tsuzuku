@@ -69,6 +69,25 @@ def test_second_upsert_keeps_ids_and_updates_values(pg):
     assert n == 1
 
 
+@pytest.mark.parametrize("outcome", ["restored", "replaced"])
+def test_reload_keeps_a_synopsis_repaired_from_myanimelist(pg, outcome):
+    # Le CSV garde ses synopsis tronqués : un nouveau make spark ne doit pas défaire la réparation
+    # (ADR 020), sinon synopsis_fetch empêcherait de la refaire.
+    truncated = [("anime", 1, "Cowboy Bebop", None, "ace.", *MEDIA[0][5:]), MEDIA[1]]
+    loader.upsert_media(pg, truncated, GENRES)
+    ids = _ids(pg)
+    pg.execute("UPDATE catalog.media SET synopsis = 'In space.' WHERE id = %s", (ids[1],))
+    pg.execute(
+        "INSERT INTO catalog.synopsis_fetch (media_id, outcome) VALUES (%s, %s), (%s, 'unusable')",
+        (ids[1], outcome, ids[5]),
+    )
+    with_synopsis = [truncated[0], ("anime", 5, "Film", None, "lm.", *MEDIA[1][5:])]
+    loader.upsert_media(pg, with_synopsis, GENRES)
+    synopses = dict(pg.execute("SELECT mal_id, synopsis FROM catalog.media").fetchall())
+    # Réparé : gardé. Non réparé (unusable) : le CSV reste la source.
+    assert synopses == {1: "In space.", 5: "lm."}
+
+
 def test_replace_media_mart_maps_mal_id_to_media_id(pg):
     loader.upsert_media(pg, MEDIA, GENRES)
     ids = _ids(pg)

@@ -165,3 +165,8 @@ def summary_stats(item: dict[str, Any]) -> StatsRecord:
         members=as_int(item.get("num_list_users")), watching=None, completed=None, on_hold=None,
         dropped=None, plan_to_watch=None, in_season=bool(item.get("_in_season", True)),
     )  # fmt: skip
+
+
+def synopsis(client: PoliteClient, mal_id: int) -> str | None:
+    """Synopsis complet d'un anime (réparation des synopsis tronqués du dataset, ADR 020)."""
+    return client.get_json(f"/anime/{int(mal_id)}", params={"fields": "synopsis"}).get("synopsis")

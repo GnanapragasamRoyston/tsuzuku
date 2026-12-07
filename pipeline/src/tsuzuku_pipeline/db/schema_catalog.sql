@@ -200,3 +200,14 @@ CREATE TABLE IF NOT EXISTS catalog.media_saga (
 -- « Toutes les œuvres de la saga » (fiche) et « toutes les saisons de la série » (Ma liste).
 CREATE INDEX IF NOT EXISTS media_saga_saga_idx ON catalog.media_saga (saga_id);
 CREATE INDEX IF NOT EXISTS media_saga_series_idx ON catalog.media_saga (series_id);
+
+-- Synopsis tronqués du dataset 2020 (ADR 020) : chaque anime demandé à MyAnimeList est noté, avec
+-- le résultat, pour n'être demandé qu'une fois (restored = début retrouvé ; replaced = texte
+-- réécrit chez MAL depuis 2020, version actuelle prise ; unusable = réponse vide ou tronquée,
+-- laissé tel quel ; missing = absent de MAL).
+CREATE TABLE IF NOT EXISTS catalog.synopsis_fetch (
+    media_id   bigint      PRIMARY KEY REFERENCES catalog.media (id) ON DELETE CASCADE,
+    outcome    text        NOT NULL
+               CHECK (outcome IN ('restored', 'replaced', 'unusable', 'missing')),
+    fetched_at timestamptz NOT NULL DEFAULT now()
+);

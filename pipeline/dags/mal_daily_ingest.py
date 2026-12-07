@@ -1,12 +1,14 @@
 """Ingestion quotidienne MyAnimeList (SPEC § 9, ADR 017) : saison en cours + watchlist →
 catalog.media_daily_stats.
 
-collect → fetch_stats → load → quality_check. Chaque tâche lit/écrit des fichiers bruts datés
-(data/raw/mal/<date>/) : une tâche se relance seule, et relancer la même date ne crée aucun
-doublon (upsert sur la date et l'œuvre). Un anime en échec est noté et garde score et membres ;
-au-delà de `ingestion.mal.max_failure_share`, fetch_stats échoue. Le code métier vit dans
-tsuzuku_pipeline.ingestion (testé sans Airflow) ; ce fichier ne fait qu'enchaîner les tâches.
+collect → fetch_stats → load → quality_check → synopses. Chaque tâche lit/écrit des fichiers
+bruts datés (data/raw/mal/<date>/) : une tâche se relance seule, et relancer la même date ne
+crée aucun doublon (upsert sur la date et l'œuvre). Un anime en échec est noté et garde score
+et membres ; au-delà de `ingestion.mal.max_failure_share`, fetch_stats échoue. Le code métier vit
+dans tsuzuku_pipeline.ingestion (testé sans Airflow) ; ce fichier ne fait qu'enchaîner les tâches.
 Remplace jikan_daily_ingest : l'API Jikan est injoignable depuis la phase 6.
+synopses répare, quelques centaines par jour, les synopsis tronqués du dataset 2020 (ADR 020) ;
+elle n'écrit pas de fichier brut, chaque anime demandé est noté dans catalog.synopsis_fetch.
 """
 
 import datetime as dt
@@ -54,7 +56,12 @@ def mal_daily_ingest() -> None:
         report = jobs.mal_quality(load_settings(), _day(logical_date))
         return {k: report[k] for k in ("targets", "stats_fetched", "rows_for_day", "ok")}
 
-    collect() >> fetch_stats() >> load() >> quality_check()
+    @task
+    def synopses(logical_date=None) -> dict:
+        # Synopsis tronqués du dataset 2020 (ADR 020) : quelques centaines par jour, puis rien.
+        return jobs.mal_synopses(load_settings(), _day(logical_date))
+
+    collect() >> fetch_stats() >> load() >> quality_check() >> synopses()
 
 
 mal_daily_ingest()

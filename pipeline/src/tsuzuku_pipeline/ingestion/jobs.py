@@ -5,6 +5,8 @@ Chaque tâche lit et écrit des fichiers bruts datés : data/raw/<source>/<AAAA-
 - relancer la même date réécrit les mêmes fichiers et fait les mêmes upserts : idempotent ;
 - la donnée brute reste disponible pour rejouer un chargement ou déboguer.
 Le rapport de contrôle de chaque exécution va dans reports/ingestion/.
+Exception : mal_synopses n'écrit pas de fichier brut ; chaque anime demandé est noté en base
+(catalog.synopsis_fetch), ce qui suffit à reprendre un passage interrompu.
 """
 
 import dataclasses
@@ -12,6 +14,7 @@ import datetime as dt
 import json
 import logging
 import os
+import time
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -23,7 +26,7 @@ from dotenv import load_dotenv
 from tsuzuku_pipeline.config import REPO_ROOT, require_section, resolve_path
 from tsuzuku_pipeline.db import loader
 from tsuzuku_pipeline.embeddings import queries as embedding_queries
-from tsuzuku_pipeline.ingestion import anilist_client, catalog_loader, mal_client, sagas
+from tsuzuku_pipeline.ingestion import anilist_client, catalog_loader, mal_client, sagas, synopsis
 from tsuzuku_pipeline.ingestion.catalog_loader import (
     ANILIST_SOURCE,
     JIKAN_SOURCE,
@@ -523,4 +526,78 @@ def sagas_build(settings: dict[str, Any], day: dt.date, conn=None) -> dict[str, 
     }  # fmt: skip
     _report(settings, "sagas", day, report)
     logger.info("Sagas : %d sagas, %d œuvres", report["sagas"], report["works_in_sagas"])
+    return report
+
+
+SYNOPSIS_BATCH = 50  # animes enregistrés ensemble : un job interrompu garde ce qui est fait
+# Plancher du seuil d'échecs : en fin de file (quelques animes), un seul échec passager ne doit
+# pas suffire à arrêter la tâche.
+SYNOPSIS_MIN_FAILURES = 3
+
+
+def _is_permanent(exc: HttpError) -> bool:
+    """Erreur client définitive (403, 404…) : la fiche n'est pas lisible, inutile de la
+    redemander chaque jour. 429 (quota) et les autres erreurs restent passagères."""
+    return exc.status is not None and 400 <= exc.status < 500 and exc.status != 429
+
+
+def mal_synopses(settings: dict[str, Any], day: dt.date, transport=None, sleep=None,
+                 conn=None, clock=time.monotonic) -> dict[str, Any]:  # fmt: skip
+    """Synopsis tronqués du dataset 2020 → fiche actuelle MyAnimeList (ADR 020, règles dans
+    ingestion.synopsis.repair).
+
+    Un appel par anime (1 par seconde), les plus populaires d'abord, dans deux budgets : au plus
+    synopsis_max_per_run animes et synopsis_max_minutes minutes par passage (le job Cloud Run est
+    tué à 30 min). Le reste (`deferred`) attend le lendemain. Chaque anime demandé est noté
+    (catalog.synopsis_fetch) et n'est plus redemandé, sauf après un échec passager (réseau, 5xx,
+    quota), retenté au passage suivant. Trop d'échecs arrêtent la tâche sans la faire échouer :
+    c'est un rattrapage, et les statistiques du jour, déjà chargées, ne doivent pas être
+    recalculées par une relance du job. Le rapport le signale (`stopped`, `failures`).
+    """
+    cfg = require_section(settings, "ingestion")["mal"]
+    budget = int(cfg["synopsis_max_per_run"])
+    deadline = clock() + float(cfg["synopsis_max_minutes"]) * 60
+    counts = dict.fromkeys(
+        (synopsis.RESTORED, synopsis.REPLACED, synopsis.UNUSABLE, synopsis.MISSING), 0
+    )
+    failures, requested, stopped = 0, 0, None
+    with _connection(conn) as c:
+        targets = catalog_loader.synopsis_targets(c)
+        c.commit()  # lecture terminée avant les appels réseau (aucun verrou gardé)
+        todo = targets[:budget]
+        max_failures = max(cfg["max_failure_share"] * len(todo), SYNOPSIS_MIN_FAILURES)
+        results: list[tuple[int, str | None, str]] = []
+        with _mal(cfg, transport, sleep) as client:
+            for media_id, mal_id, old in todo:
+                if clock() >= deadline:
+                    stopped = "time"
+                    break
+                requested += 1
+                try:
+                    full, outcome = synopsis.repair(old, mal_client.synopsis(client, mal_id))
+                except HttpError as exc:
+                    if not _is_permanent(exc):
+                        failures += 1
+                        logger.warning("Synopsis : anime %d indisponible (%s)", mal_id, exc)
+                        if failures > max_failures:
+                            stopped = "failures"
+                            break
+                        continue
+                    full, outcome = None, synopsis.MISSING
+                counts[outcome] += 1
+                results.append((media_id, full, outcome))
+                if len(results) == SYNOPSIS_BATCH:
+                    catalog_loader.record_synopses(c, results)
+                    results = []
+        catalog_loader.record_synopses(c, results)
+    recorded = sum(counts.values())
+    report = {"dag": "mal_daily_ingest", "task": "synopses", "run_date": day.isoformat(),
+              "requested": requested, **counts, "deferred": len(targets) - recorded}  # fmt: skip
+    if failures:
+        report["failures"] = failures
+    if stopped:
+        report["stopped"] = stopped
+        logger.warning("Synopsis : passage arrêté (%s), reprise au suivant", stopped)
+    _report(settings, "synopses", day, report)
+    logger.info("Synopsis : %s", report)
     return report

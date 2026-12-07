@@ -468,3 +468,34 @@ def replace_sagas(conn: psycopg.Connection, rows: Iterable[tuple[int, int, int, 
         conn.execute("DELETE FROM catalog.media_saga")
         return _copy(conn, sql.Identifier("catalog", "media_saga"),
                      ("media_id", "saga_id", "series_id", "series_order"), rows)  # fmt: skip
+
+
+# --- Synopsis tronqués du dataset 2020 (ADR 020) -------------------------------------------------
+def synopsis_targets(conn: psycopg.Connection) -> list[tuple[int, int, str]]:
+    """(id, mal_id, synopsis) des animes au synopsis tronqué jamais demandés, les plus populaires
+    d'abord (rang 0 = inconnu, en dernier) : ce sont les fiches les plus vues."""
+    return conn.execute(
+        "SELECT m.id, m.mal_id, m.synopsis FROM catalog.media m"
+        " WHERE m.kind = 'anime' AND m.mal_id IS NOT NULL AND m.synopsis ~ '^[[:lower:]]'"
+        "  AND NOT EXISTS (SELECT 1 FROM catalog.synopsis_fetch f WHERE f.media_id = m.id)"
+        " ORDER BY nullif(m.popularity, 0) NULLS LAST, m.id"
+    ).fetchall()
+
+
+def record_synopses(
+    conn: psycopg.Connection, results: Iterable[tuple[int, str | None, str]]
+) -> None:
+    """(id, synopsis réparé ou None, résultat) → catalog.media et catalog.synopsis_fetch, en une
+    transaction (un lot entier ou rien)."""
+    rows = list(results)
+    with conn.transaction():
+        cur = conn.cursor()
+        cur.executemany(
+            "UPDATE catalog.media SET synopsis = %s, updated_at = now() WHERE id = %s",
+            [(text, media_id) for media_id, text, _ in rows if text],
+        )
+        cur.executemany(
+            "INSERT INTO catalog.synopsis_fetch (media_id, outcome) VALUES (%s, %s)"
+            " ON CONFLICT (media_id) DO UPDATE SET outcome = EXCLUDED.outcome, fetched_at = now()",
+            [(media_id, outcome) for media_id, _, outcome in rows],
+        )

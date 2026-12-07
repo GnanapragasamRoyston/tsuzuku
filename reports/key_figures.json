@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T09:23:07Z",
+  "generated_at": "2026-12-07T22:44:42Z",
   "sources": {
     "data_quality": {
       "file": "reports/data_quality.json",
@@ -1674,7 +1674,7 @@
     },
     {
       "file": "reports/exploration_2026-12-07.json",
-      "note": "Mesures du chantier sagas (ADR 019), base locale (catalogue complet : 16408 animes du dataset 2020 + 5004 titres AniList), le 2026-12-07. Valeurs reprises par script depuis reports/ingestion/sagas_2026-12-07.json (ignoré par git, regénéré par `make sagas`) et depuis le journal de la 1re récupération des relations.",
+      "note": "Mesures du chantier sagas (ADR 019) et des synopsis (ADR 020), base locale (catalogue complet : 16408 animes du dataset 2020 + 5004 titres AniList), le 2026-12-07. Valeurs reprises par script depuis reports/ingestion/sagas_2026-12-07.json (ignoré par git, regénéré par `make sagas`) et depuis le journal de la 1re récupération des relations.",
       "measurements": [
         {
           "id": "anilist_relations_first_fetch",
@@ -1862,6 +1862,43 @@
                 }
               ]
             }
+          }
+        },
+        {
+          "id": "synopsis_truncation",
+          "phase": "15 (ADR 020)",
+          "source": "data/raw/anime_with_synopsis.csv (Kaggle 2020) : synopsis non vides, hors « No synopsis » ; tronqué = commence par une lettre minuscule",
+          "values": {
+            "synopses": 15461,
+            "truncated": 5266,
+            "truncated_share": 0.3406
+          }
+        },
+        {
+          "id": "synopsis_repair_local",
+          "phase": "15 (ADR 020)",
+          "source": "make synopses répété jusqu'à épuisement de la file (journal de la boucle : passages et animes demandés par passage), base locale, le 2026-12-07 ; comptes lus dans catalog.synopsis_fetch (résultat par anime) et catalog.media (animes encore tronqués)",
+          "values": {
+            "requested": 5266,
+            "restored": 4605,
+            "replaced": 613,
+            "unusable": 6,
+            "missing": 42,
+            "still_truncated": 48,
+            "runs": 8,
+            "requested_per_run": [
+              900,
+              585,
+              613,
+              540,
+              739,
+              874,
+              655,
+              2
+            ],
+            "runs_stopped_by_time_budget": 5,
+            "time_budget_minutes": 15,
+            "transient_failures": 20
           }
         }
       ]
