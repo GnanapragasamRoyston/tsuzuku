@@ -27,6 +27,8 @@ class RecoItem(BaseModel):
     score: float
     # « Parce que tu as aimé X » : le titre aimé le plus proche dans l'espace des facteurs.
     because: str | None = None
+    # Suite d'abord recommandée, remplacée par la 1re saison pas encore vue (ADR 019).
+    series_next: str | None = None
 
 
 class RecoResponse(BaseModel):

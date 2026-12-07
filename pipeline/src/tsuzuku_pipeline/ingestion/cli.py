@@ -3,6 +3,7 @@
 - `covers`, `covers-report` : make covers, make covers-report (remplissage, dépannage) ;
 - `anime-tags` : make anime-tags, tags AniList des animes du mart (ponctuel, phase 13 : les
   animes du mart viennent tous du dataset 2020, aucun nouveau n'y entre chaque semaine) ;
+- `sagas` : make sagas, relations AniList puis séries et sagas (ADR 019), hors du lundi ;
 - `mal-daily`, `anilist-weekly` : production (Cloud Run Job lancé par Cloud Scheduler, ADR 014),
   mêmes tâches et même ordre que les DAG Airflow, qui restent l'orchestrateur de dev et de démo.
 """
@@ -27,6 +28,14 @@ CHAINS = {
         ("load", jobs.anilist_load),
         ("quality_check", jobs.anilist_quality),
         ("anime_covers", jobs.anilist_covers),
+        # Chantier sagas (ADR 019) : relations des œuvres, puis séries et sagas recalculées.
+        ("relations", jobs.anilist_relations),
+        ("sagas", jobs.sagas_build),
+    ),
+    # Lancé à la main (make sagas) : les deux mêmes étapes, sans resynchroniser le catalogue.
+    "sagas": (
+        ("relations", jobs.anilist_relations),
+        ("sagas", jobs.sagas_build),
     ),
 }
 
@@ -45,7 +54,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "task",
         choices=["covers", "covers-report", "anime-tags", *CHAINS],
-        help="covers, covers-report, anime-tags (ponctuel) ; "
+        help="covers, covers-report, anime-tags, sagas (à la main) ; "
         "mal-daily, anilist-weekly (production)",
     )
     parser.add_argument(

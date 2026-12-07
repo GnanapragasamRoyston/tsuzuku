@@ -753,3 +753,40 @@ passages). Voir [ADR 018](decisions/018-assistant-ia.md).
 3. *Ton fournisseur gratuit coupe : que se passe-t-il ?* — Le client passe au modèle suivant ; si
    tous échouent, 503 clair, et la question n'est pas comptée dans le plafond. Changer de
    fournisseur, c'est une variable d'environnement : le code ne dépend pas de Groq.
+
+## Chantier sagas — séries, sagas et recherche (2026-12-07)
+**Ce qui a été construit :** relations AniList récupérées chaque lundi, puis séries (saisons dans
+l'ordre de sortie) et sagas (franchises) calculées dans le pipeline. Fiche « Dans la même saga »,
+saisons repliées dans Ma liste, une carte par saga dans Pour toi, et une barre de recherche.
+
+**Concepts clés :**
+- *Composante connexe et union-find* : une saga = toutes les œuvres reliées entre elles, même
+  indirectement. L'union-find fusionne les groupes lien par lien, en temps quasi constant grâce à
+  la compression de chemin ; 19 615 liens se traitent en une fraction de seconde.
+- *Tri topologique* : ordonner des œuvres sous des contraintes « A avant B » (les liens SEQUEL).
+  Ici il ne sert plus qu'à départager une même année : l'ordre de sortie prime, car une préquelle
+  tournée après suppose d'avoir vu l'original (mesuré : Kizumonogatari passait avant
+  Bakemonogatari).
+- *Choisir les arêtes d'un graphe* : garder un type de lien de trop (CHARACTER, un caméo) suffit
+  à relier des franchises entières en une saga géante. Le rapport de contrôle (plus grandes sagas,
+  franchises à surveiller) sert à le vérifier à l'œil, et c'est lui qui a révélé les défauts.
+- *Post-traitement des recos* : le modèle ne connaît pas les sagas ; on lui demande trois fois
+  plus de candidats, puis on garde la mieux classée de chaque saga et on remplace une suite par
+  la première saison manquante. La pertinence reste celle du modèle, la présentation change.
+
+**Pourquoi ce choix :** relations MyAnimeList écartées (pas dans le dataset 2020, API à 1 requête
+par seconde pour 16 408 animes) ; regroupement par titre (« Saison 2 ») écarté, faux pour Fate ou
+Monogatari, dont les titres ne se ressemblent pas ; saga calculée dans l'API à chaque requête
+écartée : le calcul se fait une fois par semaine dans le pipeline, l'API ne fait que lire. Voir
+[ADR 019](decisions/019-sagas.md).
+
+**3 questions d'entretien possibles :**
+1. *Comment as-tu évité qu'une saga avale tout le catalogue ?* — En excluant les liens
+   « personnage commun » et « autre », puis en le vérifiant : la plus grande saga reste Gundam
+   (117 œuvres), et un rapport liste les franchises à surveiller à chaque calcul.
+2. *Ton modèle recommande la saison 3 d'une série que l'utilisateur n'a jamais vue : que
+   fais-tu ?* — La carte propose la première saison qu'il n'a pas vue, avec le score de la
+   saison 3, et dit que la suite viendra après. Une seule carte par franchise.
+3. *Pourquoi calculer les sagas dans le pipeline et pas dans l'API ?* — Le calcul porte sur tout
+   le graphe (19 615 liens) et ne change qu'avec les données AniList, une fois par semaine ;
+   l'API lit une table indexée, et le remplacement se fait d'un bloc dans une transaction.

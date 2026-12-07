@@ -100,6 +100,15 @@ def seed_catalog(url: str) -> None:
                 " data_source) VALUES (%s, %s, 50, 2018, %s, 'anilist')",
                 (kind, f"{kind.capitalize()} de test", i),
             )
+        # Saga FICTIVE (fiche, ADR 019) : Anime de test 01 → 02 forment une série, le manga en est
+        # la source ; l'anime (2010), sorti avant le manga (2018), donne son nom à la saga.
+        conn.execute(
+            "INSERT INTO catalog.media_saga (media_id, saga_id, series_id, series_order)"
+            " SELECT m.id, s.id, CASE WHEN m.kind = 'anime' THEN s.id ELSE m.id END,"
+            "  CASE m.title WHEN 'Anime de test 02' THEN 2 ELSE 1 END"
+            " FROM catalog.media m, catalog.media s WHERE s.title = 'Anime de test 01'"
+            "  AND m.title IN ('Anime de test 01', 'Anime de test 02', 'Manga de test')"
+        )
         seed_embeddings(conn)
 
 

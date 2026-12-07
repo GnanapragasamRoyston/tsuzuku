@@ -15,7 +15,7 @@ def test_chains_mirror_the_airflow_dags():
     assert [n for n, _ in cli.CHAINS["mal-daily"]] == [
         "collect", "fetch_stats", "load", "quality_check"]  # fmt: skip
     assert [n for n, _ in cli.CHAINS["anilist-weekly"]] == [
-        "fetch_pages", "load", "quality_check", "anime_covers"]  # fmt: skip
+        "fetch_pages", "load", "quality_check", "anime_covers", "relations", "sagas"]  # fmt: skip
 
 
 def test_run_chain_logs_each_step_and_stops_at_the_first_failure(monkeypatch, capsys):

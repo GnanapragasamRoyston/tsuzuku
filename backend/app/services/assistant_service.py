@@ -22,6 +22,7 @@ from app.services import (
     drop_service,
     list_service,
     reco_service,
+    saga_service,
 )
 from app.services.doc_index import DocIndex
 from app.services.llm_service import LlmClient
@@ -129,23 +130,27 @@ def explain_facts(
     if media is None:
         raise NotRecommended
     liked, exclude = list_service.reco_inputs(session, user_id)
+    # Même calcul que « Pour toi » (une carte par saga, ADR 019) : la carte cliquée peut être
+    # une 1re saison qui remplace une suite.
+    wide = rules.max_k * saga_service.CANDIDATES_PER_CARD
     if media.kind == "anime":
         if reco_engine is None:
             raise ModelMissing
         result = reco_service.recommend_for(
-            reco_engine, session, liked, rules.max_k, exclude_media_ids=exclude
+            reco_engine, session, liked, wide, exclude_media_ids=exclude
         )
     else:
         result = content_reco_service.recommend(
             session,
             liked,
             [media.kind],
-            rules.max_k,
+            wide,
             exclude,
             rules.content_default_score,
             rules.content_neutral_score,
             rules.content_popularity_beta,
         )
+    saga_service.finish_recos(session, result, liked, exclude, rules.max_k)
     item = next((i for i in result["items"] if i["media"].id == media_id), None)
     if item is None:
         raise NotRecommended
@@ -158,6 +163,7 @@ def explain_facts(
         "genres": genres.get(media_id, []),
         "strategy": result["strategy"],
         "because": item.get("because"),
+        "series_next": item.get("series_next"),
         "shared_genres": sorted(set(genres.get(media_id, [])) & liked_genres),
         "drop_risk": None,
     }
@@ -187,6 +193,11 @@ def explain_prompt(facts: dict[str, Any]) -> str:
     ]
     if facts["because"]:
         lines.append(f"Œuvre aimée par le membre la plus proche : {facts['because']}")
+    if facts.get("series_next"):
+        lines.append(
+            f"Le modèle proposait d'abord la suite {facts['series_next']} ; Tsuzuku conseille "
+            "de commencer par cette saison, pas encore vue"
+        )
     if facts["shared_genres"]:
         lines.append(
             "Genres en commun avec l'ensemble de ses œuvres aimées (pas forcément l'œuvre "

@@ -1,0 +1,193 @@
+{
+  "note": "Mesures du chantier sagas (ADR 019), base locale (catalogue complet : 16408 animes du dataset 2020 + 5004 titres AniList), le 2026-12-07. Valeurs reprises par script depuis reports/ingestion/sagas_2026-12-07.json (ignoré par git, regénéré par `make sagas`) et depuis le journal de la 1re récupération des relations.",
+  "measurements": [
+    {
+      "id": "anilist_relations_first_fetch",
+      "phase": "sagas",
+      "source": "make sagas (tâche relations), journal du 2026-12-07 ; durée = horodatage de fin moins celui de la ligne qui la précède (vues Power BI appliquées)",
+      "values": {
+        "requested": {
+          "anime": 16408,
+          "manga": 5004
+        },
+        "found": 18912,
+        "relations": 31974,
+        "started": "2026-12-07 09:56:41",
+        "finished": "2026-12-07 10:11:42",
+        "batch_size": 50,
+        "min_interval_s": 2.1
+      }
+    },
+    {
+      "id": "sagas_build",
+      "phase": "sagas",
+      "source": "make sagas (tâche sagas), reports/ingestion/sagas_2026-12-07.json",
+      "values": {
+        "coverage": {
+          "works_queried": 21412,
+          "works_found": 18912,
+          "relations_stored": 31974
+        },
+        "relations_used": [
+          "ADAPTATION",
+          "ALTERNATIVE",
+          "COMPILATION",
+          "CONTAINS",
+          "PARENT",
+          "PREQUEL",
+          "SEQUEL",
+          "SIDE_STORY",
+          "SOURCE",
+          "SPIN_OFF",
+          "SUMMARY"
+        ],
+        "links": 19615,
+        "sagas": 2408,
+        "works_in_sagas": 9402,
+        "series": 1573,
+        "size_distribution": {
+          "2": 1239,
+          "3-5": 846,
+          "6-10": 217,
+          "11-25": 87,
+          "26-50": 14,
+          "51+": 5
+        },
+        "largest": [
+          {
+            "name": "Mobile Suit Gundam",
+            "size": 117,
+            "by_kind": {
+              "anime": 116,
+              "manga": 1
+            }
+          },
+          {
+            "name": "Lupin the 3rd",
+            "size": 112,
+            "by_kind": {
+              "anime": 109,
+              "manga": 3
+            }
+          },
+          {
+            "name": "Pokémon",
+            "size": 91,
+            "by_kind": {
+              "anime": 86,
+              "manga": 5
+            }
+          },
+          {
+            "name": "Sore Ike! Anpanman",
+            "size": 63,
+            "by_kind": {
+              "anime": 63
+            }
+          },
+          {
+            "name": "Doraemon",
+            "size": 56,
+            "by_kind": {
+              "anime": 55,
+              "manga": 1
+            }
+          },
+          {
+            "name": "Pretty Cure",
+            "size": 48,
+            "by_kind": {
+              "anime": 48
+            }
+          },
+          {
+            "name": "ONE PIECE",
+            "size": 48,
+            "by_kind": {
+              "anime": 40,
+              "manga": 8
+            }
+          },
+          {
+            "name": "Fate/stay night",
+            "size": 46,
+            "by_kind": {
+              "anime": 40,
+              "manga": 6
+            }
+          },
+          {
+            "name": "Dragon Ball",
+            "size": 43,
+            "by_kind": {
+              "anime": 39,
+              "manga": 4
+            }
+          },
+          {
+            "name": "Cyborg 009",
+            "size": 41,
+            "by_kind": {
+              "anime": 37,
+              "manga": 4
+            }
+          }
+        ],
+        "inspect": {
+          "Fate/": [
+            {
+              "name": "Fate/stay night",
+              "size": 46
+            },
+            {
+              "name": "Carnival Phantasm",
+              "size": 4
+            },
+            {
+              "name": "Fate/strange Fake",
+              "size": 2
+            }
+          ],
+          "Gundam": [
+            {
+              "name": "Mobile Suit Gundam",
+              "size": 117
+            },
+            {
+              "name": "Rumbling Hearts",
+              "size": 5
+            },
+            {
+              "name": "Mobile Suit Gundam-san",
+              "size": 5
+            }
+          ],
+          "Bakemonogatari": [
+            {
+              "name": "Bakemonogatari",
+              "size": 23
+            }
+          ],
+          "Dragon Ball": [
+            {
+              "name": "Dragon Ball",
+              "size": 43
+            }
+          ],
+          "One Piece": [
+            {
+              "name": "ONE PIECE",
+              "size": 48
+            }
+          ],
+          "Naruto": [
+            {
+              "name": "NARUTO",
+              "size": 38
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

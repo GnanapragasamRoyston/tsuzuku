@@ -123,3 +123,29 @@ def test_double_onboarding_does_not_crash(reco_client, catalog):
         ))  # fmt: skip
     assert statuses == [200] * 4
     assert len(reco_client.get("/me/export").json()["onboarding"]) == 5
+
+
+# --- Une œuvre par saga, en commençant par le début (chantier sagas, lot 4, ADR 019) -----------
+
+
+def test_recos_keep_one_work_per_saga_starting_from_its_beginning(reco_client, catalog, recos_saga):
+    _onboard(reco_client, catalog, [1, 2, 3, 5, 6])
+    items = reco_client.get("/me/recommendations", params={"k": 3}).json()["items"]
+    by_title = {i["media"]["title"]: i for i in items}
+    # Anime 7 et 8 : une seule carte pour leur saga, et c'est la 1re saison (Anime 8).
+    assert "Anime 7" not in by_title and "Anime 8" in by_title
+    # None si le modèle classait déjà Anime 8 devant sa suite ; sinon la suite remplacée. Le
+    # remplacement lui-même est vérifié sans dépendre du classement ALS (test_saga.py).
+    assert by_title["Anime 8"]["series_next"] in (None, "Anime 7")
+    # Anime 4 : sa 1re saison (Anime 1) est aimée, la suite reste proposée telle quelle.
+    assert by_title["Anime 4"]["series_next"] is None
+
+
+def test_a_sequel_stays_when_its_first_season_is_in_the_list(reco_client, catalog, recos_saga):
+    """Anime 8 (1re saison) déjà prévu : la suite (Anime 7) est la bonne reco, sans remplacement.
+    Le remplacement lui-même est testé sans base (test_saga_regroup.py)."""
+    _onboard(reco_client, catalog, [5, 6, 1, 2, 3])
+    reco_client.put(f"/me/list/{catalog['anime'][8]}", json={"status": "planning"})
+    items = reco_client.get("/me/recommendations").json()["items"]
+    seven = next(i for i in items if i["media"]["title"] == "Anime 7")
+    assert seven["series_next"] is None  # sa 1re saison est déjà dans la liste

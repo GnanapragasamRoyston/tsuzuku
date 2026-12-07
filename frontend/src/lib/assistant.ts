@@ -34,6 +34,7 @@ const STRATEGY: Record<AssistantFacts["strategy"], string> = {
 export function factLines(facts: AssistantFacts): string[] {
   const lines: string[] = [];
   if (facts.because) lines.push(`Proche de ${facts.because}, que tu as aimé`);
+  if (facts.series_next) lines.push(`À voir d'abord : la suite (${facts.series_next}) viendra après`);
   if (facts.shared_genres.length) lines.push(`Genres en commun : ${facts.shared_genres.join(", ")}`);
   if (facts.drop_risk) {
     lines.push(`Risque de drop : ${facts.drop_risk.at_risk ? "élevé" : "faible"}`);

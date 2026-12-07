@@ -170,3 +170,28 @@ def test_post_validates_and_checks_limits(make_client, clean_users, catalog):
                        json={"status": "planning"}).status_code == 201  # fmt: skip
     assert client.post(f"/me/list/{catalog['anime'][2]}",
                        json={"status": "planning"}).status_code == 409  # fmt: skip
+
+
+# --- Saisons regroupées (chantier sagas, lot 3, ADR 019) ----------------------------------------
+def test_entries_carry_their_series_to_group_seasons(user_client, pg_url, catalog):
+    """Anime 1 → 2 forment une série : chaque entrée dit laquelle et à quelle position, pour que
+    Ma liste regroupe les saisons. Une œuvre sans saga n'a pas de série."""
+    import psycopg
+
+    a = catalog["anime"]
+    with psycopg.connect(pg_url, autocommit=True) as conn:
+        conn.execute("INSERT INTO catalog.media_saga VALUES (%s, %s, %s, 1), (%s, %s, %s, 2)",
+                     (a[1], a[1], a[1], a[2], a[1], a[1]))  # fmt: skip
+    try:
+        for mal in (1, 2, 5):
+            _put(user_client, a[mal])
+        body = user_client.get("/me/list").json()
+        items = {i["media"]["title"]: i["series"] for i in body["items"]}
+        assert items["Anime 1"] == {"id": a[1], "order": 1, "name": "Anime 1"}
+        assert items["Anime 2"] == {"id": a[1], "order": 2, "name": "Anime 1"}
+        assert items["Anime 5"] is None
+        # Même information dans la réponse d'une mise à jour (le front remplace la ligne).
+        assert _put(user_client, a[2], progress=3).json()["series"]["order"] == 2
+    finally:
+        with psycopg.connect(pg_url, autocommit=True) as conn:
+            conn.execute("DELETE FROM catalog.media_saga")

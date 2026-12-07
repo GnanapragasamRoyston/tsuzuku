@@ -144,3 +144,29 @@ def test_explaining_a_media_outside_the_recos_is_404(assistant_client, catalog):
         "/me/assistant", json={"type": "explain", "media_id": catalog["anime"][5]}
     )
     assert r.status_code == 404
+
+
+def test_a_first_season_shown_instead_of_a_sequel_can_be_explained(
+    assistant_client, catalog, llm, recos_saga
+):
+    """Chantier sagas (ADR 019) : la carte « Anime 8 » peut remplacer sa suite. L'explication
+    refait le même calcul que « Pour toi » : la carte affichée est expliquable (pas de 404)."""
+    _onboard(assistant_client, catalog, [1, 2, 3, 5, 6])
+    items = assistant_client.get("/me/recommendations", params={"k": 3}).json()["items"]
+    card = next(i for i in items if i["media"]["title"] == "Anime 8")
+    r = assistant_client.post(
+        "/me/assistant", json={"type": "explain", "media_id": card["media"]["id"]}
+    )
+    assert r.status_code == 200
+    assert r.json()["facts"]["series_next"] == card["series_next"]
+
+
+def test_the_prompt_says_the_card_replaces_a_sequel():
+    """La ligne du prompt, sans dépendre du classement ALS (revue)."""
+    from app.services.assistant_service import explain_prompt
+
+    facts = {"title": "Anime 8", "kind": "anime", "start_year": 2010, "genres": [],
+             "strategy": "als", "because": None, "series_next": "Anime 7",
+             "shared_genres": [], "drop_risk": None}  # fmt: skip
+    assert "la suite Anime 7" in explain_prompt(facts)
+    assert "suite" not in explain_prompt({**facts, "series_next": None})

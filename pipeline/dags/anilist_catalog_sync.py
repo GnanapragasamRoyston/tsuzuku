@@ -1,11 +1,13 @@
 """Synchronisation hebdomadaire du catalogue manga / manhwa / manhua depuis AniList (SPEC § 9).
 
-fetch_pages → load → quality_check → anime_covers.
+fetch_pages → load → quality_check → anime_covers → relations → sagas.
 
 Les 5 000 titres les plus populaires (100 pages de 50, sous la limite de débit lue dans les
 en-têtes d'AniList ; romans exclus) sont upsertés dans catalog.media (clé : anilist_id), avec
 genres et tags. Aucune œuvre n'est supprimée ; un titre sorti du top perd son rang.
 anime_covers (phase 8) remplit les couvertures manquantes des animes par leur idMal.
+relations puis sagas (ADR 019) : liens entre œuvres (suites, adaptations, spin-off), puis séries
+et sagas recalculées dans catalog.media_saga.
 Le recalcul des embeddings des nouvelles œuvres s'ajoutera ici en phase 10.
 """
 
@@ -54,7 +56,17 @@ def anilist_catalog_sync() -> None:
         # doubleraient le débit et dépasseraient la limite de 30 requêtes par minute.
         return jobs.anilist_covers(load_settings(), day(logical_date))
 
-    fetch_pages() >> load() >> quality_check() >> anime_covers()
+    @task
+    def relations(logical_date=None) -> dict:
+        # Chantier sagas (ADR 019) : même règle, en série après les jaquettes.
+        return jobs.anilist_relations(load_settings(), day(logical_date))
+
+    @task
+    def sagas(logical_date=None) -> dict:
+        report = jobs.sagas_build(load_settings(), day(logical_date))
+        return {k: report[k] for k in ("sagas", "works_in_sagas", "series", "size_distribution")}
+
+    fetch_pages() >> load() >> quality_check() >> anime_covers() >> relations() >> sagas()
 
 
 anilist_catalog_sync()

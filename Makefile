@@ -4,7 +4,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 .PHONY: help setup up down db-check lint format test audit \
-        data spark train figures reco embeddings embeddings-eval db-publish api api-keys api-up api-down web web-test web-e2e covers anime-tags bi-report bi-role covers-report covers-review covers-approve covers-reject migrate \
+        data spark train figures reco embeddings embeddings-eval db-publish api api-keys api-up api-down web web-test web-e2e covers anime-tags sagas bi-report bi-role covers-report covers-review covers-approve covers-reject migrate \
         airflow-keys airflow-up airflow-down airflow-test airflow-trigger
 
 # packages/tsuzuku-ml : code ML partagé par le pipeline et l'API (ADR 006).
@@ -145,6 +145,9 @@ covers: ## [phase 8] Jaquettes des animes depuis AniList (idMal) : manquantes et
 
 anime-tags: ## [phase 13] Tags AniList des animes du mart (segment Isekai de Power BI), puis make embeddings
 	cd pipeline && uv run python -m tsuzuku_pipeline.ingestion.cli anime-tags
+
+sagas: ## [sagas, ADR 019] Relations AniList puis séries et sagas → catalog.media_saga + rapport de contrôle
+	cd pipeline && uv run python -m tsuzuku_pipeline.ingestion.cli sagas
 
 bi-report: ## [phase 13] Chiffres des vues Power BI → reports/powerbi_summary.json (source du README)
 	cd pipeline && uv run python -m tsuzuku_pipeline.bi_report

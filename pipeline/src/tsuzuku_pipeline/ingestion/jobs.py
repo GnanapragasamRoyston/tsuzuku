@@ -23,7 +23,7 @@ from dotenv import load_dotenv
 from tsuzuku_pipeline.config import REPO_ROOT, require_section, resolve_path
 from tsuzuku_pipeline.db import loader
 from tsuzuku_pipeline.embeddings import queries as embedding_queries
-from tsuzuku_pipeline.ingestion import anilist_client, catalog_loader, mal_client
+from tsuzuku_pipeline.ingestion import anilist_client, catalog_loader, mal_client, sagas
 from tsuzuku_pipeline.ingestion.catalog_loader import (
     ANILIST_SOURCE,
     JIKAN_SOURCE,
@@ -399,4 +399,128 @@ def anilist_anime_tags(settings: dict[str, Any], day: dt.date, transport=None, s
               "requested": len(targets), "found": len(found), "tagged": tagged}  # fmt: skip
     _report(settings, "anime_tags", day, report)
     logger.info("Tags AniList des animes : %s", report)
+    return report
+
+
+# --- AniList : relations et sagas (chantier sagas, ADR 019) --------------------------------------
+
+# Tranches de taille du rapport de contrôle : une saga géante (crossover mal filtré) saute aux yeux.
+SAGA_SIZE_BUCKETS = ((2, 2, "2"), (3, 5, "3-5"), (6, 10, "6-10"), (11, 25, "11-25"),
+                     (26, 50, "26-50"), (51, None, "51+"))  # fmt: skip
+
+
+def anilist_relations(settings: dict[str, Any], day: dt.date, transport=None, sleep=None,
+                      conn=None) -> dict[str, Any]:  # fmt: skip
+    """Relations AniList des œuvres du catalogue, par lots → catalog.media_relation.
+
+    Animes par idMal, puis mangas / manhwas / manhuas par id AniList, en série (limite de 30
+    requêtes par minute). Seules les œuvres jamais demandées ou demandées il y a plus de
+    relations_refresh_days jours le sont. Au plus relations_max_batches requêtes par passage : le
+    job Cloud Run a 30 min par tentative, et le calcul des sagas doit tourner après, sur ce qui
+    est déjà en base ; le reste (`deferred`) attend le lundi suivant. Chaque lot est enregistré
+    dès réception (un échec plus loin ne perd rien) ; les réponses sont gardées dans
+    relations.json.
+    """
+    cfg = require_section(settings, "ingestion")["anilist"]
+    size, refresh = int(cfg["relations_batch_size"]), int(cfg["relations_refresh_days"])
+    budget = int(cfg["relations_max_batches"])
+    raw_path = raw_dir(settings, ANILIST_SOURCE, day) / "relations.json"
+    requested: dict[str, int] = {}
+    found = written = deferred = 0
+    raw: dict[str, dict[str, Any]] = {}
+    with _connection(conn) as c:
+        targets = {t: catalog_loader.relation_targets(c, t, refresh) for t in ("ANIME", "MANGA")}
+        # Lecture terminée : transaction fermée AVANT les minutes d'appels réseau (pas de verrou
+        # gardé, même règle que les tags des animes).
+        c.commit()
+        # La base est à jour lot par lot ; le fichier brut (audit) est écrit à la fin, ou à
+        # l'échec : le réécrire après chacun des ~430 lots coûterait des Go d'écriture.
+        try:
+            with _client(cfg, cfg["url"], transport, sleep) as client:
+                for media_type, keys in targets.items():
+                    # Lots dans la limite du budget restant ; le reste attend le passage suivant.
+                    lots = [keys[i : i + size] for i in range(0, len(keys), size)][: max(budget, 0)]
+                    budget -= len(lots)
+                    requested[media_type.lower()] = sum(len(lot) for lot in lots)
+                    deferred += len(keys) - requested[media_type.lower()]
+                    for lot in lots:
+                        batch = anilist_client.fetch_relations(client, media_type, lot)
+                        written += catalog_loader.apply_relations(c, media_type, lot, batch)
+                        found += len(batch)
+                        raw.update({f"{media_type}:{k}": v for k, v in batch.items()})
+        finally:
+            _write(raw_path, raw)
+    report = {"dag": "anilist_catalog_sync", "task": "relations", "run_date": day.isoformat(),
+              "requested": requested, "deferred": deferred, "found": found,
+              "relations": written}  # fmt: skip
+    _report(settings, "relations", day, report)
+    logger.info("Relations AniList : %s", report)
+    return report
+
+
+def _size_distribution(sizes: list[int]) -> dict[str, int]:
+    return {label: sum(1 for s in sizes if s >= low and (high is None or s <= high))
+            for low, high, label in SAGA_SIZE_BUCKETS}  # fmt: skip
+
+
+def sagas_build(settings: dict[str, Any], day: dt.date, conn=None) -> dict[str, Any]:
+    """Séries et sagas (ingestion/sagas.py) → catalog.media_saga, et rapport de contrôle.
+
+    Le rapport sert à vérifier le découpage à l'œil : répartition des tailles, plus grandes
+    sagas, et sagas des franchises à surveiller (sagas.inspect dans settings.yaml : Fate,
+    Gundam, Monogatari…), où un lien trop large fusionnerait des franchises différentes.
+    """
+    cfg = settings.get("sagas") or {}
+    relations = cfg.get("relations") or sagas.SAGA_RELATIONS
+    # Une faute de frappe (« SIDE STORY ») réduirait toutes les sagas sans rien dire.
+    unknown = sorted(set(relations) - sagas.ANILIST_RELATIONS)
+    if unknown:
+        raise ValueError(f"sagas.relations : types de relation AniList inconnus {unknown}")
+    with _connection(conn) as c:
+        work_rows, edges = catalog_loader.saga_inputs(c)
+        c.commit()  # lecture terminée : le remplacement ci-dessous est sa propre transaction
+        works = {r[0]: sagas.Work(id=r[0], kind=r[1], start_year=r[2], rank=r[3], format=r[4])
+                 for r in work_rows}  # fmt: skip
+        titles = dict(c.execute("SELECT id, title FROM catalog.media").fetchall())
+        # Couverture relue en base : le rapport `relations` d'une relance du même jour (0 œuvre à
+        # rafraîchir) écrase celui du vrai passage ; ces chiffres-là restent justes.
+        queried, found = c.execute(
+            "SELECT count(*), count(*) FILTER (WHERE found) FROM catalog.relation_fetch"
+        ).fetchone()
+        stored = c.execute("SELECT count(*) FROM catalog.media_relation").fetchone()[0]
+        c.commit()
+        groups = sagas.build_groups(works, edges, relations)
+        catalog_loader.replace_sagas(c, ((m, g.saga_id, g.series_id, g.series_order)
+                                         for m, g in groups.items()))  # fmt: skip
+
+    members: dict[int, list[int]] = {}
+    for m, g in groups.items():
+        members.setdefault(g.saga_id, []).append(m)
+    series = {g.series_id for g in groups.values() if g.series_order == 2}
+
+    def describe(saga_id: int) -> dict[str, Any]:
+        by_kind: dict[str, int] = {}
+        for m in members[saga_id]:
+            by_kind[works[m].kind] = by_kind.get(works[m].kind, 0) + 1
+        return {"name": titles[saga_id], "size": len(members[saga_id]),
+                "by_kind": dict(sorted(by_kind.items()))}  # fmt: skip
+
+    ranked = sorted(members, key=lambda s: (-len(members[s]), s))
+    inspect = {}
+    for pattern in cfg.get("inspect") or []:
+        hits = [s for s in ranked
+                if any(pattern.lower() in titles[m].lower() for m in members[s])]  # fmt: skip
+        # 10 au plus : « Monogatari » attrape aussi des titres sans rapport (Genji Monogatari…).
+        inspect[pattern] = [{"name": titles[s], "size": len(members[s])} for s in hits[:10]]
+    report = {
+        "dag": "anilist_catalog_sync", "task": "sagas", "run_date": day.isoformat(),
+        "coverage": {"works_queried": queried, "works_found": found, "relations_stored": stored},
+        "relations_used": sorted(relations), "links": len(edges),
+        "sagas": len(members), "works_in_sagas": len(groups), "series": len(series),
+        "size_distribution": _size_distribution([len(v) for v in members.values()]),
+        "largest": [describe(s) for s in ranked[: int(cfg.get("largest", 10))]],
+        "inspect": inspect,
+    }  # fmt: skip
+    _report(settings, "sagas", day, report)
+    logger.info("Sagas : %d sagas, %d œuvres", report["sagas"], report["works_in_sagas"])
     return report

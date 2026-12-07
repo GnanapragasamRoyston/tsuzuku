@@ -214,7 +214,7 @@ filets. Seule exception : un menu ou un dialogue ouvert reçoit
 | Pour toi | éditorial | une reco « à la une » en grand, puis des rangées ; sections numérotées N° 01, N° 02 |
 | Profil public | éditorial | grands chiffres de stats, genres favoris en liste typographique |
 | Ma liste | **stable** | toujours : onglets de statut → liste de lignes identiques ; rien ne bouge d'une visite à l'autre |
-| Fiche œuvre | **stable** | toujours dans cet ordre : en-tête (jaquette, titre, méta, ajout) → risque de drop → courbe → communauté → dans le même esprit (rangée de jaquettes, phase 10) |
+| Fiche œuvre | **stable** | toujours dans cet ordre : en-tête (jaquette, titre, méta, ajout) → risque de drop → courbe → communauté → dans la même saga (§ 5.13, seulement si l'œuvre en a une) → dans le même esprit (rangée de jaquettes, phase 10) |
 | Onboarding | **stable** | filtres → grille régulière → barre de progression fixe en bas |
 | Formulaires (inscription, connexion, paramètres), `/installer`, `/hors-ligne` | **stable** | une colonne, 480 px max, libellés au-dessus des champs |
 
@@ -411,6 +411,31 @@ Deux usages, toujours présentés comme des **réponses générées**, jamais co
   correspond à « xxx ». Essaie le titre japonais ou anglais. » (le titre d'origine est cherché
   aussi). Jamais de corail.
 
+### 5.13 Sagas et saisons (chantier sagas, lots 2 à 4, ADR 019)
+Une **série** = les saisons d'une même œuvre (même type), dans l'ordre de visionnage ; une
+**saga** = toute la franchise (séries, films, spin-off, adaptations manga ↔ anime). Le nom d'une
+saga est le titre de sa première œuvre **principale** sortie (série TV ou manga : un one-shot
+pilote ne nomme pas la saga, « ONE PIECE » et non « Romance Dawn »).
+- **Fiche, section « Dans la même saga »** (avant « Dans le même esprit », absente si l'œuvre est
+  seule) : sous le titre `h2`, une ligne `small` `ink-2` « Saga Bakemonogatari · 14 œuvres ».
+  Puis, si la série compte au moins 2 saisons, « Les saisons » (`h3`) : liste **numérotée**
+  (`<ol>`) de tuiles, dans l'ordre de visionnage, numéro en `meta` au-dessus du titre (« N° 2 » :
+  une série peut mêler saisons, films et OAV, « Saison 2 » serait faux pour un film) ; l'œuvre
+  affichée n'est pas un lien et porte `aria-current="page"` + « Tu es ici » en `meta`. Puis
+  « Autour de la saga » (`h3`) : le reste, du plus ancien au plus récent, même grille que « Dans
+  le même esprit », 12 tuiles au plus, et sous la grille « Et 23 autres œuvres de la saga. » en
+  `small` `ink-2` s'il en reste. « Dans le même esprit » n'y reprend aucune œuvre de la saga.
+- **Ma liste, saisons regroupées** : dans un même onglet, les œuvres d'une même série forment un
+  groupe. La saison la plus avancée dans l'ordre reste une ligne normale (§ 5.2, actions
+  comprises : rien ne se cache derrière un clic pour « +1 ép. ») ; au-dessus d'elle, une ligne
+  `small` `ink-2` « Série Bakemonogatari · 2 autres saisons dans cet onglet » et un bouton discret
+  « Afficher les 2 autres saisons » (`aria-expanded`) qui déplie les autres lignes, en retrait de
+  24 px avec un filet `line` à gauche. Repli par défaut ; l'état n'est pas mémorisé.
+- **Pour toi** : une seule œuvre par saga. Si la reco est une suite dont le début n'est pas dans
+  ta liste, la carte propose la **première saison manquante** à la place, avec en `small` `ink-2`
+  « À voir d'abord : la suite (Nisemonogatari) viendra après. » La même indication figure
+  dans les faits de « Pourquoi cette reco ? ». Jamais de corail pour ces indications.
+
 ---
 
 ## 6. Mouvement
@@ -466,6 +491,9 @@ Exemples de micro-textes :
 | recherche, plafond atteint | Les 50 premiers résultats pour « one ». Précise le titre pour affiner. |
 | assistant, plafond atteint | Tu as posé beaucoup de questions aujourd'hui. Réessaie demain. |
 | assistant, indisponible | L'assistant ne répond pas pour le moment. Réessaie dans quelques minutes. |
+| fiche, saga | Saga Bakemonogatari · 14 œuvres · N° 2 · Tu es ici · Et 23 autres œuvres de la saga. |
+| Ma liste, saisons regroupées | Série Bakemonogatari · 2 autres saisons dans cet onglet · Afficher les 2 autres saisons |
+| Pour toi, saison à voir avant la suite | À voir d'abord : la suite (Nisemonogatari) viendra après. |
 
 ---
 

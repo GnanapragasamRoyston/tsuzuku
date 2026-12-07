@@ -73,6 +73,7 @@ class ApiRules(BaseModel):
     content_popularity_beta: float = Field(ge=0)
     similar_default_k: int = Field(ge=1)
     similar_max_k: int = Field(ge=1)
+    saga_max_others: int = Field(ge=1)
     auth: AuthRules
     assistant: AssistantRules
 

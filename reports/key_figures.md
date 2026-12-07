@@ -1,6 +1,6 @@
 # Chiffres clés — Tsuzuku
 
-Généré le 2026-12-04T13:00:41Z par `make figures`.
+Généré le 2026-12-07T09:23:07Z par `make figures`.
 Sources :
 - `reports/data_quality.json` (généré le 2026-11-16T11:16:43Z)
 - `reports/marts_summary.json` (généré le 2026-11-16T11:18:57Z)
@@ -338,3 +338,5 @@ Sources :
 - **anilist_first_runs** (phase 6) — reports/ingestion/anilist_2026-11-16.json puis anilist_2026-11-20.json (DAG anilist_catalog_sync dans Airflow, le 2026-11-20 : exécution planifiée, relance sur le même intervalle, puis 3e exécution après la revue de code : romans exclus, date = jour réel) + requêtes SQL sur catalog ; voir ADR 007 — `reports/exploration_2026-11-20.json`
 - **jikan_first_run** (phase 6) — DAG jikan_daily_ingest dans Airflow le 2026-11-20 (airflow tasks states-for-dag-run) : tâche collect en échec à ses 2 premiers essais (Jikan injoignable : timeout, aussi hors WSL), statut up_for_retry ; curl api.jikan.moe toujours en échec à 15:2x UTC ; voir ADR 007 — `reports/exploration_2026-11-20.json`
 - **anime_covers_first_run** (phase 8) — make covers le 2026-11-21 (jobs.anilist_covers, AniList par idMal) : sortie de la commande et rapport reports/ingestion/covers_2026-11-21.json ; voir ADR 009 — `reports/exploration_2026-11-20.json`
+- **anilist_relations_first_fetch** (phase sagas) — make sagas (tâche relations), journal du 2026-12-07 ; durée = horodatage de fin moins celui de la ligne qui la précède (vues Power BI appliquées) — `reports/exploration_2026-12-07.json`
+- **sagas_build** (phase sagas) — make sagas (tâche sagas), reports/ingestion/sagas_2026-12-07.json — `reports/exploration_2026-12-07.json`

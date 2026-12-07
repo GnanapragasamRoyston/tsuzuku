@@ -272,3 +272,24 @@ def user_client(make_client, clean_users):
     client = make_client()
     assert register(client).status_code == 201
     return client
+
+
+@pytest.fixture
+def recos_saga(pg_url, catalog):
+    """Sagas pour les recos (chantier sagas, lot 4, ADR 019).
+    Anime 1 → 4 : série dont la 1re saison est aimée (la suite est donc la bonne reco).
+    Anime 8 → 7 : série inconnue du compte (on propose la 1re saison, pas la suite)."""
+    import psycopg
+
+    a = catalog["anime"]
+    rows = [
+        (a[1], a[1], a[1], 1),
+        (a[4], a[1], a[1], 2),
+        (a[8], a[8], a[8], 1),
+        (a[7], a[8], a[8], 2),
+    ]  # (œuvre, saga, série, position)
+    with psycopg.connect(pg_url, autocommit=True) as conn:
+        conn.cursor().executemany("INSERT INTO catalog.media_saga VALUES (%s, %s, %s, %s)", rows)
+    yield a
+    with psycopg.connect(pg_url, autocommit=True) as conn:
+        conn.execute("DELETE FROM catalog.media_saga")

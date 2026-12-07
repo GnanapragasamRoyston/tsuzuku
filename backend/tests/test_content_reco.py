@@ -151,6 +151,21 @@ def test_similar_works_across_types_without_itself(client, catalog, books):
     assert "Manhwa drame" not in titles
 
 
+def test_similar_leaves_out_the_same_saga(client, pg_url, catalog, books):
+    """Ses suites sont déjà dans « Dans la même saga » (ADR 019) : pas deux fois sur la fiche."""
+    a = catalog["anime"]
+    with psycopg.connect(pg_url, autocommit=True) as conn:
+        conn.execute("INSERT INTO catalog.media_saga VALUES (%s, %s, %s, 1), (%s, %s, %s, 2)",
+                     (a[1], a[1], a[1], a[2], a[1], a[1]))  # fmt: skip
+    try:
+        r = client.get(f"/media/{a[1]}/similar", params={"k": 4})
+        titles = [m["title"] for m in r.json()["items"]]
+        assert "Anime 2" not in titles and len(titles) == 4
+    finally:
+        with psycopg.connect(pg_url, autocommit=True) as conn:
+            conn.execute("DELETE FROM catalog.media_saga")
+
+
 def test_unranked_works_do_not_break_the_hybrid_score(client, pg_url, catalog, books):
     """Popularité 0 = « non classé » chez MAL : ln(1 + 0) = 0, la division plantait (500)."""
     with psycopg.connect(pg_url, autocommit=True) as conn:

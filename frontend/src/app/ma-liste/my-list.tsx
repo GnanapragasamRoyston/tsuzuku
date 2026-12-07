@@ -6,7 +6,7 @@
 
 import clsx from "clsx";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { ListRow } from "@/components/list-row";
 import { RecoCard } from "@/components/reco-card";
@@ -24,6 +24,7 @@ import {
 import { useMe, useRedirectOn401 } from "@/hooks/use-me";
 import { messageFor } from "@/lib/errors";
 import { STATUS_LABEL } from "@/lib/format";
+import { type ListItem, groupNote, groupSeasons, toggleLabel } from "@/lib/list-groups";
 import { ONBOARDING_MIN, needsOnboarding } from "@/lib/onboarding";
 import { markDropped, plusOne, progressLabel, setProgress } from "@/lib/progress";
 import { recoReason } from "@/lib/reco";
@@ -77,6 +78,16 @@ function StatusPanel({ status, announce }: StatusPanelProps) {
   }
 
   const items = pages.data?.pages.flatMap((p) => p.items) ?? [];
+  const row = (entry: ListEntry) => (
+    <ListRow
+      key={entry.media.id}
+      entry={entry}
+      busy={pending.has(entry.media.id)}
+      onPlusOne={() => save(entry, plusOne(entry))}
+      onDrop={() => save(entry, markDropped(entry))}
+      onSetProgress={(value) => save(entry, setProgress(entry, value))}
+    />
+  );
   let body;
   if (pages.isPending) {
     body = (
@@ -105,16 +116,13 @@ function StatusPanel({ status, announce }: StatusPanelProps) {
           </p>
         )}
         <ul className="border-t border-line">
-          {items.map((entry) => (
-            <ListRow
-              key={entry.media.id}
-              entry={entry}
-              busy={pending.has(entry.media.id)}
-              onPlusOne={() => save(entry, plusOne(entry))}
-              onDrop={() => save(entry, markDropped(entry))}
-              onSetProgress={(value) => save(entry, setProgress(entry, value))}
-            />
-          ))}
+          {groupSeasons(items).map((item) =>
+            item.type === "entry" ? (
+              row(item.entry)
+            ) : (
+              <SeasonGroup key={`serie-${item.seriesId}`} item={item} row={row} />
+            ),
+          )}
         </ul>
         {pages.hasNextPage && (
           <Button
@@ -136,6 +144,40 @@ function StatusPanel({ status, announce }: StatusPanelProps) {
       </h2>
       {body}
     </>
+  );
+}
+
+/** Saisons d'une même série (DESIGN.md § 5.13) : la plus avancée reste une ligne normale, les
+ *  autres se déplient dessous, en retrait. Replié par défaut, état non mémorisé. */
+function SeasonGroup({
+  item,
+  row,
+}: {
+  item: Extract<ListItem, { type: "series" }>;
+  row: (entry: ListEntry) => React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  const n = item.others.length;
+  return (
+    <li className="border-b border-line">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-4 md:px-4">
+        <p className="text-small text-ink-2">{groupNote(item.name, n)}</p>
+        <Button
+          variant="quiet"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {toggleLabel(open, n)}
+        </Button>
+      </div>
+      {/* La ligne de tête garde son filet bas : le dernier filet est celui du groupe. */}
+      <ul className="[&>li:last-child]:border-b-0">{row(item.lead)}</ul>
+      <ul id={panelId} hidden={!open} className="mb-4 ml-6 border-l border-line pl-4 [&>li:last-child]:border-b-0">
+        {item.others.map(row)}
+      </ul>
+    </li>
   );
 }
 

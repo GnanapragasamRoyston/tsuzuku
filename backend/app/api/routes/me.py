@@ -37,6 +37,7 @@ from app.services import (
     drop_service,
     list_service,
     reco_service,
+    saga_service,
 )
 
 router = APIRouter(prefix="/me", tags=["mon compte"])
@@ -195,6 +196,8 @@ def recommendations(
                             "animes et mangas se demandent séparément")  # fmt: skip
     liked, exclude = list_service.reco_inputs(session, user.id)
     k = min(k or rules.default_k, rules.max_k)
+    # Plus de candidats que demandé : une seule carte par saga en écarte (ADR 019).
+    wide = k * saga_service.CANDIDATES_PER_CARD
     if kinds != ["anime"]:
         # Mangas, manhwas, manhuas : pas d'historique d'interactions, recos par le contenu
         # (embeddings, phase 10). Le profil vient de TOUTE la liste (cross-média).
@@ -203,15 +206,16 @@ def recommendations(
             session,
             liked,
             kinds,
-            k,
+            wide,
             exclude,
             rules.content_default_score,
             rules.content_neutral_score,
             rules.content_popularity_beta,
         )
-        return RecoResponse.model_validate(result, from_attributes=True)
-    engine = get_reco_engine(request)  # 503 si le modèle ALS manque
-    result = reco_service.recommend_for(engine, session, liked, k, exclude_media_ids=exclude)
+    else:
+        engine = get_reco_engine(request)  # 503 si le modèle ALS manque
+        result = reco_service.recommend_for(engine, session, liked, wide, exclude_media_ids=exclude)
+    saga_service.finish_recos(session, result, liked, exclude, k)
     return RecoResponse.model_validate(result, from_attributes=True)
 
 

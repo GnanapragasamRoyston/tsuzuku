@@ -66,3 +66,20 @@ describe("factLines", () => {
     ]);
   });
 });
+
+describe("factLines — sagas (ADR 019)", () => {
+  it("dit qu'on propose une saison à voir avant la suite (pas forcément la 1re)", () => {
+    const facts = {
+      title: "Anime 8",
+      kind: "anime",
+      start_year: 2010,
+      genres: [],
+      strategy: "als" as const,
+      because: null,
+      series_next: "Anime 7",
+      shared_genres: [],
+      drop_risk: null,
+    };
+    expect(factLines(facts)).toEqual(["À voir d'abord : la suite (Anime 7) viendra après"]);
+  });
+});

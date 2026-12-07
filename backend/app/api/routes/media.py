@@ -11,9 +11,11 @@ from app.schemas.media import (
     MediaDetail,
     MediaSummary,
     PopularResponse,
+    SagaResponse,
     SearchResponse,
+    SeriesEntry,
 )
-from app.services import catalog_service, content_reco_service, cover_service
+from app.services import catalog_service, content_reco_service, cover_service, saga_service
 
 router = APIRouter(prefix="/media", tags=["catalogue"])
 
@@ -91,6 +93,30 @@ def similar_media(
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"Œuvre {media_id} introuvable")
     items = content_reco_service.similar(session, media_id, k or rules.similar_default_k)
     return PopularResponse(items=[MediaSummary.model_validate(m) for m in items])
+
+
+@router.get("/{media_id}/saga", response_model=SagaResponse | None)
+def media_saga(
+    media_id: Annotated[int, Path(gt=0)],
+    session: Annotated[Session, Depends(get_session)],
+    rules: Annotated[ApiRules, Depends(get_rules)],
+) -> SagaResponse | None:
+    """« Dans la même saga » (fiche œuvre, ADR 019) ; null si l'œuvre n'a pas de saga."""
+    if catalog_service.media_by_ids(session, [media_id]) == {}:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Œuvre {media_id} introuvable")
+    found = saga_service.saga_of(session, media_id, rules.saga_max_others)
+    if found is None:
+        return None
+    return SagaResponse(
+        name=found["name"],
+        total=found["total"],
+        series=[
+            SeriesEntry(**MediaSummary.model_validate(m).model_dump(), series_order=order)
+            for m, order in found["series"]
+        ],
+        others=[MediaSummary.model_validate(m) for m in found["others"]],
+        others_total=found["others_total"],
+    )
 
 
 @router.get("/{media_id}", response_model=MediaDetail)

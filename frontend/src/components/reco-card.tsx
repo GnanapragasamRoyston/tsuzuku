@@ -11,6 +11,7 @@ import { Cover } from "@/components/cover";
 import { RecoExplain } from "@/components/reco-explain";
 import { Button } from "@/components/ui/button";
 import { mediaMeta } from "@/lib/format";
+import { seriesNextNote } from "@/lib/saga";
 import type { RecoItem } from "@/lib/types";
 import { useOnline } from "@/hooks/use-online";
 
@@ -23,7 +24,13 @@ interface RecoCardProps {
   layout?: "row" | "featured";
 }
 
-export function RecoCard({ item: { media, because }, done, pending, onAdd, layout = "row" }: RecoCardProps) {
+export function RecoCard({
+  item: { media, because, series_next: seriesNext },
+  done,
+  pending,
+  onAdd,
+  layout = "row",
+}: RecoCardProps) {
   const featured = layout === "featured";
   const online = useOnline();
   return (
@@ -52,6 +59,7 @@ export function RecoCard({ item: { media, because }, done, pending, onAdd, layou
           {mediaMeta(media)}
         </p>
         {because && <p className="text-small text-ink-2">Parce que tu as aimé {because}.</p>}
+        {seriesNext && <p className="text-small text-ink-2">{seriesNextNote(seriesNext)}</p>}
         {/* Une fois ajoutée, l'œuvre sort des recos : plus rien à expliquer (revue). */}
         {!done && <RecoExplain mediaId={media.id} title={media.title} />}
         {/* Le bouton reste en place une fois l'ajout fait (aria-disabled) : le focus ne se perd

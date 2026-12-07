@@ -84,11 +84,16 @@ export interface ListEntry {
   updated_at: string;
   /** Épisode où la plupart lâchent (mart) : repère sur la barre ; absent sans données. */
   critical_episode?: number | null;
+  /** Série (ADR 019) : Ma liste regroupe les saisons ; absente si l'œuvre n'a pas de saga. */
+  series?: SeriesRef | null;
 }
 
 /** Corps de PUT /me/list/{media_id} : l'entrée ENTIÈRE (un champ absent est remis à vide).
  *  Lecture seule exclue : l'API refuse tout champ inconnu (422). */
-export type ListEntryUpdate = Omit<ListEntry, "media" | "updated_at" | "critical_episode">;
+export type ListEntryUpdate = Omit<
+  ListEntry,
+  "media" | "updated_at" | "critical_episode" | "series"
+>;
 
 export interface ListPage {
   total: number;
@@ -110,6 +115,8 @@ export interface RecoItem {
   media: MediaSummary;
   score: number;
   because: string | null;
+  /** Suite d'abord recommandée, remplacée par la 1re saison pas encore vue (ADR 019). */
+  series_next?: string | null;
 }
 
 export interface RecoResponse {
@@ -144,6 +151,7 @@ export interface AssistantFacts {
   genres: string[];
   strategy: "als" | "content" | "popularity";
   because: string | null;
+  series_next?: string | null;
   shared_genres: string[];
   drop_risk: {
     probability: number;
@@ -168,4 +176,25 @@ export interface TrendingResponse {
   fetched_at: string;
   stale: boolean;
   items: TrendingItem[];
+}
+
+/** Saison d'une série, dans l'ordre de visionnage (chantier sagas, ADR 019). */
+export interface SeriesEntry extends MediaSummary {
+  series_order: number;
+}
+
+/** « Dans la même saga » (GET /media/{id}/saga ; null si l'œuvre est seule). */
+export interface SagaInfo {
+  name: string | null;
+  total: number;
+  series: SeriesEntry[];
+  others: MediaSummary[];
+  others_total: number;
+}
+
+/** Série d'une entrée de liste : première saison (id, titre) et position de l'œuvre. */
+export interface SeriesRef {
+  id: number;
+  order: number;
+  name: string;
 }

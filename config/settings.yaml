@@ -164,6 +164,24 @@ ingestion:
     min_share_of_expected: 0.9
     # Couvertures des animes (phase 8) : idMal par requête (50 = taille de page max d'AniList).
     covers_batch_size: 50
+    # Relations entre œuvres (chantier sagas, ADR 019) : 50 œuvres par requête (complexité
+    # acceptée par AniList, mesuré le 2026-12-07), redemandées tous les 28 jours.
+    relations_batch_size: 50
+    relations_refresh_days: 28
+    # Au plus 250 requêtes par passage (≈ 9 min à 2,1 s, mesure locale : 430 en 15 min) : le job
+    # Cloud Run a 30 min par tentative et doit encore calculer les sagas. Le reste attend le
+    # lundi suivant (1er remplissage de la prod : 2 lundis).
+    relations_max_batches: 250
+
+# Séries et sagas (chantier sagas, ADR 019). « relations » : liens AniList qui font une saga
+# (CHARACTER et OTHER exclus : ils fusionnent des franchises) ; un type inconnu est refusé. Le
+# rapport de contrôle liste les plus grandes sagas et celles des franchises ci-dessous, à vérifier
+# à l'œil après chaque calcul.
+sagas:
+  relations: [SEQUEL, PREQUEL, PARENT, SIDE_STORY, SPIN_OFF, ALTERNATIVE, SUMMARY, COMPILATION,
+              CONTAINS, ADAPTATION, SOURCE]
+  largest: 10
+  inspect: ["Fate/", "Gundam", "Bakemonogatari", "Dragon Ball", "One Piece", "Naruto"]
 
 embeddings:
   # Recos par le contenu (phase 10, SPEC § 6.3, ADR 013). Deux modèles multilingues légers
@@ -240,6 +258,8 @@ api:
   # « Dans le même esprit » (fiche œuvre) : nombre d'œuvres voisines.
   similar_default_k: 6
   similar_max_k: 20
+  # « Dans la même saga » (fiche, ADR 019) : œuvres « autour de la saga » montrées au plus.
+  saga_max_others: 12
   # Comptes (phase 7, ADR 008).
   auth:
     # Durée de vie d'une session (jeton dans un cookie httpOnly), en heures : 7 jours.

@@ -55,6 +55,14 @@ class ListEntryOut(BaseModel):
     # Épisode où la plupart des gens lâchent cette œuvre (mart.critical_episode) ; None sans
     # données (mangas, animes récents). Repère sur la barre de progression du front.
     critical_episode: int | None = None
+    # Série de l'œuvre (ADR 019), None sans saga : Ma liste regroupe les saisons d'une série.
+    series: "SeriesRef | None" = None
+
+
+class SeriesRef(BaseModel):
+    id: int  # première saison de la série
+    order: int  # position de cette œuvre dans la série, à partir de 1
+    name: str  # titre de la première saison
 
 
 class ListPage(BaseModel):

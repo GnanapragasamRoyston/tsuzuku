@@ -70,6 +70,62 @@ test("un visiteur cherche une œuvre depuis l'en-tête et ouvre sa fiche (sagas,
   await page.setViewportSize({ width: 1440, height: 900 });
 });
 
+test("la fiche d'une saison montre sa série et le reste de la saga (sagas, lot 2)", async ({ page }) => {
+  await page.goto("/recherche?q=test+02");
+  await page.getByRole("link", { name: "Anime de test 02" }).click();
+  await expect(page.locator("h1:visible")).toHaveText("Anime de test 02");
+
+  const saga = page.locator("section[aria-labelledby='saga']:visible");
+  await expect(saga.getByRole("heading", { name: "Dans la même saga" })).toBeVisible();
+  await expect(saga).toContainText("Saga Anime de test 01 · 3 œuvres");
+  // La saison affichée n'est pas un lien ; l'autre saison et le manga source en sont.
+  await expect(saga.locator("[aria-current='page']")).toContainText("N° 2 · Tu es ici");
+  await expect(saga.getByRole("link", { name: /Anime de test 01/ })).toBeVisible();
+  await expect(saga.getByRole("heading", { name: "Autour de la saga" })).toBeVisible();
+  await expect(saga.getByRole("link", { name: /Manga de test/ })).toBeVisible();
+  await checkScreen(page, "fiche-saga");
+
+  // Une œuvre sans saga n'a pas la section.
+  await page.goto("/recherche?q=test+05");
+  await page.getByRole("link", { name: "Anime de test 05" }).click();
+  await expect(page.locator("h1:visible")).toHaveText("Anime de test 05");
+  await expect(page.getByRole("heading", { name: "Dans le même esprit" })).toBeVisible();
+  await expect(page.locator("section[aria-labelledby='saga']:visible")).toHaveCount(0);
+});
+
+test("Ma liste regroupe les saisons d'une même série (sagas, lot 3)", async ({ page }) => {
+  const pseudo = `e2e_s_${Date.now().toString(36)}`;
+  await page.goto("/inscription");
+  await page.getByLabel("Email").fill(`${pseudo}@example.com`);
+  await page.getByLabel("Pseudo").fill(pseudo);
+  await page.getByLabel("Mot de passe").fill("une phrase de passe solide");
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await expect(page).toHaveURL(/\/onboarding$/);
+
+  // Les deux saisons ajoutées depuis leur fiche (en « Prévu »).
+  for (const n of ["01", "02"]) {
+    await page.goto(`/recherche?q=test+${n}`);
+    await page.getByRole("link", { name: `Anime de test ${n}` }).click();
+    await expect(page.locator("h1:visible")).toHaveText(`Anime de test ${n}`);
+    await page.getByRole("button", { name: "Ajouter à ma liste" }).click();
+    await expect(page.getByRole("button", { name: "Ajouter à ma liste" })).toHaveCount(0);
+  }
+
+  await page.goto("/ma-liste");
+  await page.getByRole("tab", { name: /Prévu/ }).click();
+  const panel = page.getByRole("tabpanel");
+  await expect(panel.getByText("Série Anime de test 01 · 1 autre saison dans cet onglet")).toBeVisible();
+  // La saison la plus avancée reste une ligne normale ; l'autre est repliée dessous.
+  await expect(panel.getByRole("heading", { name: "Anime de test 02" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Anime de test 01" })).toBeHidden();
+  const toggle = panel.getByRole("button", { name: "Afficher l'autre saison" });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await expect(panel.getByRole("heading", { name: "Anime de test 01" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Masquer l'autre saison" })).toHaveAttribute("aria-expanded", "true");
+  await checkScreen(page, "ma-liste-saisons");
+});
+
 test("une page de compte renvoie vers la connexion, avec retour prévu", async ({ page }) => {
   await page.goto("/ma-liste");
   await expect(page).toHaveURL(/\/connexion\?suivant=%2Fma-liste/);

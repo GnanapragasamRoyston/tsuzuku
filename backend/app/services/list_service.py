@@ -15,6 +15,7 @@ from app.db.app_models import LIST_STATUSES, ListEntry, OnboardingChoice, User
 from app.db.models import CriticalEpisode, Media
 from app.schemas.demo import LikedItem, ListEntryIn
 from app.schemas.me import ListEntryUpdate
+from app.services import saga_service
 
 
 class MediaNotFound(Exception):
@@ -70,7 +71,8 @@ def page(
         .group_by(ListEntry.status)
     ).all())  # fmt: skip
     counts = {s: by_status.get(s, 0) for s in LIST_STATUSES}
-    items = [_out(e, m, critical) for e, m, critical in rows]
+    series = saga_service.series_refs(session, (m.id for _, m, _ in rows))
+    items = [_out(e, m, critical, series.get(m.id)) for e, m, critical in rows]
     return {"total": total, "counts": counts, "items": items}
 
 
@@ -80,13 +82,16 @@ def _critical_episode(session: Session, media_id: int) -> int | None:
     )
 
 
-def _out(entry: ListEntry, media: Media, critical_episode: int | None) -> dict[str, Any]:
+def _out(entry: ListEntry, media: Media, critical_episode: int | None,
+         series: dict[str, Any] | None) -> dict[str, Any]:  # fmt: skip
     return {
         "media": media,
         **{c: getattr(entry, c) for c in ("status", "progress", "dropped_at", "score", "review",
                                           "started_at", "finished_at", "updated_at")},
         # Épisode où la plupart lâchent (mart, phase 3) : repère sur la barre de progression.
         "critical_episode": critical_episode,
+        # Série de l'œuvre (ADR 019) : Ma liste regroupe les saisons d'une même série.
+        "series": series,
     }  # fmt: skip
 
 
@@ -94,7 +99,8 @@ def entry(session: Session, user_id: int, media_id: int) -> dict[str, Any] | Non
     found = session.get(ListEntry, (user_id, media_id))
     if found is None:
         return None
-    return _out(found, session.get(Media, media_id), _critical_episode(session, media_id))
+    return _out(found, session.get(Media, media_id), _critical_episode(session, media_id),
+                saga_service.series_refs(session, [media_id]).get(media_id))  # fmt: skip
 
 
 class AlreadyInList(Exception):
@@ -151,7 +157,8 @@ def upsert(
     # valeurs écrites, au lieu de renvoyer l'ancienne version gardée en mémoire par la session.
     entry = session.scalars(stmt, execution_options={"populate_existing": True}).one()
     session.commit()
-    return _out(entry, media, _critical_episode(session, media_id))
+    return _out(entry, media, _critical_episode(session, media_id),
+                saga_service.series_refs(session, [media_id]).get(media_id))  # fmt: skip
 
 
 def remove(session: Session, user_id: int, media_id: int) -> bool:

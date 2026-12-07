@@ -14,7 +14,7 @@ Règles :
 
 import datetime as dt
 import logging
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 import psycopg
@@ -364,3 +364,107 @@ def upsert_anilist_media(
               "mal_id_cleared": dup_batch + dup_db, "rank_cleared": stale_rank}  # fmt: skip
     logger.info("catalog.media AniList : %s", counts)
     return counts
+
+
+# --- Relations AniList et sagas (chantier sagas, ADR 019) ---------------------------------------
+
+# Œuvres demandées à AniList par type de requête : animes par idMal, le reste par id AniList.
+# Fragments SQL fixes (jamais construits à partir d'une donnée reçue), composés par psycopg.sql.
+_RELATION_KEY = {
+    "ANIME": (sql.Identifier("mal_id"), sql.SQL("m.kind = 'anime'")),
+    "MANGA": (sql.Identifier("anilist_id"), sql.SQL("m.kind <> 'anime'")),
+}
+
+
+def _relation_match(media_type: str) -> sql.Composed:
+    """Jointure « œuvre du catalogue ↔ clé demandée à AniList » (t.key)."""
+    column, kind = _RELATION_KEY[media_type]
+    return sql.SQL("{} AND m.{} = t.key").format(kind, column)
+
+
+def relation_targets(conn: psycopg.Connection, media_type: str, refresh_days: int) -> list[int]:
+    """Œuvres jamais demandées, ou demandées il y a plus de refresh_days jours."""
+    column, kind = _RELATION_KEY[media_type]
+    query = sql.SQL(
+        "SELECT m.{col} FROM catalog.media m WHERE {kind} AND m.{col} IS NOT NULL"
+        " AND NOT EXISTS (SELECT 1 FROM catalog.relation_fetch f WHERE f.media_id = m.id"
+        "   AND f.fetched_at > now() - make_interval(days => %s)) ORDER BY 1"
+    ).format(col=column, kind=kind)
+    return [r[0] for r in conn.execute(query, (refresh_days,)).fetchall()]
+
+
+def apply_relations(conn: psycopg.Connection, media_type: str, requested: Sequence[int],
+                    found: dict[int, dict[str, Any]]) -> int:  # fmt: skip
+    """Relations d'un lot → catalog.media_relation (celles de ces œuvres sont remplacées), et
+    catalog.relation_fetch pour TOUT le lot (trouvé ou non). Un anime reçoit son id AniList s'il
+    n'appartient à aucune autre œuvre (colonne unique, comme pour les tags). Renvoie le nombre de
+    relations écrites."""
+    match = _relation_match(media_type)
+    with conn.transaction():
+        conn.execute("CREATE TEMP TABLE tmp_rel_key (key integer, anilist_id integer)"
+                     " ON COMMIT DROP")  # fmt: skip
+        conn.execute("CREATE TEMP TABLE tmp_rel (key integer, related_anilist_id integer,"
+                     " related_mal_id integer, related_type text, relation_type text)"
+                     " ON COMMIT DROP")  # fmt: skip
+        _copy(conn, "tmp_rel_key", ("key", "anilist_id"),
+              ((k, found[k]["anilist_id"] if k in found else None) for k in requested))  # fmt: skip
+        _copy(conn, "tmp_rel", ("key", "related_anilist_id", "related_mal_id", "related_type",
+                                "relation_type"),
+              ((k, *edge) for k, v in found.items() for edge in v["edges"]))  # fmt: skip
+        if media_type == "ANIME":
+            conn.execute(sql.SQL(
+                "UPDATE catalog.media m SET anilist_id = t.anilist_id, updated_at = now()"
+                " FROM tmp_rel_key t WHERE {match} AND t.anilist_id IS NOT NULL"
+                " AND m.anilist_id IS NULL AND NOT EXISTS"
+                " (SELECT 1 FROM catalog.media o WHERE o.anilist_id = t.anilist_id)"
+            ).format(match=match))  # fmt: skip
+        conn.execute(sql.SQL(
+            "DELETE FROM catalog.media_relation r USING catalog.media m, tmp_rel_key t"
+            " WHERE r.media_id = m.id AND {match}"
+        ).format(match=match))  # fmt: skip
+        written = conn.execute(sql.SQL(
+            "INSERT INTO catalog.media_relation (media_id, related_anilist_id, related_mal_id,"
+            " related_type, relation_type)"
+            " SELECT DISTINCT m.id, t.related_anilist_id, t.related_mal_id, t.related_type,"
+            " t.relation_type FROM tmp_rel t JOIN catalog.media m ON {match}"
+            " ON CONFLICT DO NOTHING"
+        ).format(match=match)).rowcount  # fmt: skip
+        conn.execute(sql.SQL(
+            "INSERT INTO catalog.relation_fetch (media_id, found, fetched_at)"
+            " SELECT m.id, t.anilist_id IS NOT NULL, now() FROM tmp_rel_key t"
+            " JOIN catalog.media m ON {match}"
+            " ON CONFLICT (media_id) DO UPDATE SET found = EXCLUDED.found,"
+            " fetched_at = EXCLUDED.fetched_at"
+        ).format(match=match))  # fmt: skip
+    return written
+
+
+def saga_inputs(conn: psycopg.Connection) -> tuple[list[tuple], list[tuple[int, int, str]]]:
+    """Œuvres (id, type, année, rang, format) et liens entre deux œuvres DU CATALOGUE
+    (id, id, relation).
+
+    L'œuvre liée est retrouvée par son id AniList, ou pour un anime par son idMal (les animes du
+    dataset 2020 n'ont souvent pas d'id AniList). UNION plutôt qu'un OR dans la jointure : chaque
+    branche suit un index unique (anilist_id, puis (kind, mal_id))."""
+    works = conn.execute(
+        "SELECT id, kind, start_year, nullif(popularity, 0), format FROM catalog.media"
+    ).fetchall()
+    edges = conn.execute(
+        "SELECT r.media_id, m.id, r.relation_type FROM catalog.media_relation r"
+        " JOIN catalog.media m ON m.anilist_id = r.related_anilist_id"
+        "  AND (m.kind = 'anime') = (r.related_type = 'ANIME')"
+        " UNION"
+        " SELECT r.media_id, m.id, r.relation_type FROM catalog.media_relation r"
+        " JOIN catalog.media m ON r.related_type = 'ANIME' AND m.kind = 'anime'"
+        "  AND m.mal_id = r.related_mal_id"
+    ).fetchall()
+    return works, edges
+
+
+def replace_sagas(conn: psycopg.Connection, rows: Iterable[tuple[int, int, int, int]]) -> int:
+    """catalog.media_saga remplacée d'un bloc : l'API voit l'ancien calcul ou le nouveau, jamais
+    un mélange."""
+    with conn.transaction():
+        conn.execute("DELETE FROM catalog.media_saga")
+        return _copy(conn, sql.Identifier("catalog", "media_saga"),
+                     ("media_id", "saga_id", "series_id", "series_order"), rows)  # fmt: skip

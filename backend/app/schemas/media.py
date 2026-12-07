@@ -88,3 +88,17 @@ class SearchResponse(BaseModel):
 
 class PopularResponse(BaseModel):
     items: list[MediaSummary]
+
+
+class SeriesEntry(MediaSummary):
+    series_order: int  # position dans l'ordre de visionnage, à partir de 1
+
+
+class SagaResponse(BaseModel):
+    """« Dans la même saga » (fiche, ADR 019)."""
+
+    name: str | None  # titre de la première œuvre sortie de la saga
+    total: int  # nombre d'œuvres de la saga, celle de la fiche comprise
+    series: list[SeriesEntry]  # saisons de la série de l'œuvre, vide si elle est seule
+    others: list[MediaSummary]  # le reste, du plus ancien au plus récent (tronqué)
+    others_total: int

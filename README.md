@@ -141,7 +141,8 @@ d'un risque de drop chiffré.
 | POST | `/me/onboarding` | au moins 10 œuvres aimées |
 | GET | `/me/recommendations?kind=anime` | recos depuis l'onboarding et la liste : ALS pour les animes ; `kind=manga`, `manhwa`, `manhua` (un ou plusieurs) : recos par le contenu (phase 10), profil tiré de toute la liste |
 | GET | `/me/drop-risk/{media_id}` | risque de drop depuis ma liste |
-| GET | `/media/{id}/similar?k=` | « Dans le même esprit » : voisins par le contenu, tous types (phase 10) |
+| GET | `/media/{id}/similar?k=` | « Dans le même esprit » : voisins par le contenu, tous types (phase 10), hors œuvres de la même saga |
+| GET | `/media/{id}/saga` | « Dans la même saga » : saisons de la série dans l'ordre de sortie, puis le reste de la franchise ; `null` pour une œuvre seule ([ADR 019](docs/decisions/019-sagas.md)) |
 | POST | `/media/{id}/cover-suggestions` | proposer une jaquette (URL d'un domaine autorisé, modération) |
 | GET | `/users/{pseudo}` | profil public (phase 9) : chiffres, genres favoris, dernières notes ; même 404 pour un profil privé ou inconnu |
 
@@ -162,8 +163,9 @@ Choix techniques : [ADR 009](docs/decisions/009-front-next.md).
 | `/` | accueil : populaires, mangas et manhwas, un chiffre de drop réel en affiche, saison en cours |
 | `/inscription`, `/connexion` | comptes (cookie de session posé par l'API, jamais visible du JavaScript) |
 | `/onboarding` | choisir au moins 10 œuvres aimées (onglets, recherche) |
-| `/ma-liste` | onglets par statut, « +1 ép. », « J'ai lâché », passage en « Terminé » au dernier épisode ; recos « Pour toi » à côté |
-| `/oeuvre/{id}` | fiche (phase 9) : risque de drop personnel, courbe de drop par épisode avec épisode critique et point de non-retour, communauté, note sur 10 |
+| `/ma-liste` | onglets par statut, « +1 ép. », « J'ai lâché », passage en « Terminé » au dernier épisode ; saisons d'une même série regroupées ; recos « Pour toi » à côté |
+| `/oeuvre/{id}` | fiche (phase 9) : risque de drop personnel, courbe de drop par épisode avec épisode critique et point de non-retour, communauté, note sur 10 ; « Dans la même saga » |
+| `/recherche?q=` | recherche par titre, champ dans l'en-tête sur grand écran (loupe sur mobile) |
 | `/pour-toi` | recos en page entière (phase 9) : une à la une, puis une rangée ; manga et manhwa en phase 10 |
 | `/profil/{pseudo}` | profil public (phase 9), privé par défaut : épisodes vus, taux de drop, genres favoris, dernières notes |
 | `/compte`, `/confidentialite` | déconnexion, profil public, export, suppression du compte ; données et droits |
@@ -282,6 +284,32 @@ est atteint. Choix et limites : [ADR 018](docs/decisions/018-assistant-ia.md).
 - Comptes connectés seulement, plafonds quotidiens ; aucune critique ni donnée de compte envoyée ;
   rétention désactivée chez Groq ([confidentialité](docs/privacy.md)).
 
+## Sagas et saisons
+
+Les saisons d'une même œuvre forment une **série** ; toute la franchise (films, spin-off,
+adaptations manga ↔ anime) forme une **saga**. Calculées chaque lundi à partir des relations
+AniList ([ADR 019](docs/decisions/019-sagas.md)) :
+
+- **Pour toi** : une seule carte par saga ; une suite dont tu n'as pas vu le début est remplacée
+  par la première saison manquante (« À voir d'abord : la suite (X) viendra après. »).
+- **Ma liste** : les saisons d'une même série se replient sous la plus avancée.
+- **Fiche** : section « Dans la même saga ».
+
+Choix vérifiés sur le catalogue local : les liens « personnage commun » et « autre » sont exclus
+(ils fusionnaient des franchises différentes) ; une série suit l'ordre de **sortie** (l'ordre de
+l'histoire mettait les films Kizumonogatari avant Bakemonogatari) ; une saga prend le nom de sa
+première série TV ou de son manga (sinon un one-shot pilote, « Romance Dawn », nommait One Piece).
+
+Mesures du 2026-12-07 (base locale, [reports/exploration_2026-12-07.json](reports/exploration_2026-12-07.json)) :
+
+| Indicateur | Valeur |
+|---|---|
+| œuvres demandées à AniList / trouvées | 21 412 / 18 912 |
+| relations récupérées | 31 974 (430 requêtes, environ 15 minutes) |
+| sagas (au moins 2 œuvres) | 2 408, regroupant 9 402 œuvres |
+| séries d'au moins 2 saisons | 1 573 |
+| plus grande saga | Mobile Suit Gundam, 117 œuvres |
+
 ## Ingestion (phase 6)
 
 Deux DAG Airflow (2.11, dans Docker) gardent le catalogue à jour. Le code métier vit dans
@@ -296,7 +324,7 @@ Lancer un DAG sans attendre son planning : `make airflow-trigger DAG=anilist_cat
 | DAG | Planning | Tâches | Sortie |
 |---|---|---|---|
 | `mal_daily_ingest` | tous les jours, 06:00 UTC | `collect` → `fetch_stats` → `load` → `quality_check` | stats MAL de la saison en cours + watchlist → `catalog.media_daily_stats` |
-| `anilist_catalog_sync` | le lundi, 05:00 UTC | `fetch_pages` → `load` → `quality_check` | 5 000 titres les plus populaires (manga, manhwa, manhua) → `catalog.media`, genres, tags |
+| `anilist_catalog_sync` | le lundi, 05:00 UTC | `fetch_pages` → `load` → `quality_check` → `anime_covers` → `relations` → `sagas` | 5 000 titres les plus populaires (manga, manhwa, manhua) → `catalog.media`, genres, tags ; relations entre œuvres → séries et sagas |
 
 Principes : réponses brutes écrites d'abord dans `data/raw/<source>/<date>/` (une tâche se relance
 seule, sans rappeler l'API) ; upserts idempotents (relancer ne crée aucun doublon) ; limites de

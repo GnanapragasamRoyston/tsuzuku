@@ -101,3 +101,16 @@ class CriticalEpisode(Base):
     nb_drops: Mapped[int] = mapped_column(Integer)
     nb_completed: Mapped[int] = mapped_column(Integer)
     drop_rate: Mapped[float] = mapped_column(Float)
+
+
+class MediaSaga(Base):
+    """Série et saga d'une œuvre (chantier sagas, ADR 019), calculées par le pipeline
+    (jobs.sagas_build). Seules les œuvres d'une saga de 2 œuvres ou plus ont une ligne."""
+
+    __tablename__ = "media_saga"
+    __table_args__ = {"schema": "catalog"}
+
+    media_id: Mapped[int] = mapped_column(ForeignKey("catalog.media.id"), primary_key=True)
+    saga_id: Mapped[int] = mapped_column(BigInteger)  # première œuvre sortie : donne le nom
+    series_id: Mapped[int] = mapped_column(BigInteger)  # première saison de la série
+    series_order: Mapped[int] = mapped_column(Integer)

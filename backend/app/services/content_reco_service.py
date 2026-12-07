@@ -15,7 +15,7 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
 from app.schemas.demo import LikedItem
-from app.services import catalog_service
+from app.services import catalog_service, saga_service
 
 
 def _vectors(session: Session, media_ids: Iterable[int]) -> dict[int, np.ndarray]:
@@ -130,6 +130,9 @@ def similar(session: Session, media_id: int, k: int) -> list[Any]:
     own = _vectors(session, [media_id]).get(media_id)
     if own is None:
         return []
-    ids = _nearest(session, own, ALL_KINDS, {media_id}, k, 0.0)
+    # Sans les œuvres de sa saga : elles ont leur propre section sur la fiche (ADR 019), et ses
+    # suites, presque identiques, rempliraient ce bloc de découverte.
+    exclude = {media_id, *saga_service.saga_member_ids(session, media_id)}
+    ids = _nearest(session, own, ALL_KINDS, exclude, k, 0.0)
     media = catalog_service.media_by_ids(session, ids)
     return [media[i] for i in ids if i in media]

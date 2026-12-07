@@ -166,3 +166,37 @@ BEGIN
         ALTER TABLE catalog.media_daily_stats ADD COLUMN in_season boolean NOT NULL DEFAULT true;
     END IF;
 END $$;
+
+-- Relations AniList (chantier sagas, lot 1, ADR 019) : telles que reçues, une ligne par lien
+-- (« related est <relation_type> de media », sens d'AniList). L'œuvre liée est désignée par ses
+-- identifiants AniList / MAL, pas par notre id : elle peut être hors catalogue. Le tri entre liens
+-- gardés et ignorés (CHARACTER, OTHER) se fait au calcul des sagas, pas ici.
+CREATE TABLE IF NOT EXISTS catalog.media_relation (
+    media_id           bigint  NOT NULL REFERENCES catalog.media (id) ON DELETE CASCADE,
+    related_anilist_id integer NOT NULL,
+    related_mal_id     integer,
+    related_type       text    NOT NULL CHECK (related_type IN ('ANIME', 'MANGA')),
+    relation_type      text    NOT NULL,
+    PRIMARY KEY (media_id, related_anilist_id, relation_type)
+);
+
+-- Dernière demande de relations par œuvre, trouvée ou non : une œuvre inconnue d'AniList n'est
+-- pas redemandée chaque semaine, une œuvre connue l'est après relations_refresh_days.
+CREATE TABLE IF NOT EXISTS catalog.relation_fetch (
+    media_id   bigint      PRIMARY KEY REFERENCES catalog.media (id) ON DELETE CASCADE,
+    found      boolean     NOT NULL,
+    fetched_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Séries et sagas calculées (jobs.sagas_build) : seules les œuvres d'une saga de 2 œuvres ou plus
+-- ont une ligne. saga_id = la première œuvre sortie (elle donne son nom à la saga) ; series_id = la
+-- première saison de la série (point d'entrée), series_order = position de visionnage.
+CREATE TABLE IF NOT EXISTS catalog.media_saga (
+    media_id     bigint   PRIMARY KEY REFERENCES catalog.media (id) ON DELETE CASCADE,
+    saga_id      bigint   NOT NULL REFERENCES catalog.media (id) ON DELETE CASCADE,
+    series_id    bigint   NOT NULL REFERENCES catalog.media (id) ON DELETE CASCADE,
+    series_order smallint NOT NULL CHECK (series_order >= 1)
+);
+-- « Toutes les œuvres de la saga » (fiche) et « toutes les saisons de la série » (Ma liste).
+CREATE INDEX IF NOT EXISTS media_saga_saga_idx ON catalog.media_saga (saga_id);
+CREATE INDEX IF NOT EXISTS media_saga_series_idx ON catalog.media_saga (series_id);

@@ -65,6 +65,19 @@ query ($ids: [Int], $perPage: Int) {
 """
 
 
+# Relations entre œuvres (chantier sagas, ADR 019). Animes par idMal (seul identifiant sûr de nos
+# animes), mangas / manhwas / manhuas par leur id AniList. Un lot de 50 avec toutes ses relations
+# passe la limite de complexité d'AniList (mesuré le 2026-12-07 : 50 œuvres, 515 relations, 0,5 s).
+# relationType(version: 2) : la version actuelle (avec SOURCE, COMPILATION, CONTAINS).
+_RELATIONS = "id idMal relations { edges { relationType(version: 2) node { id idMal type } } }"
+RELATIONS_QUERY = {
+    "ANIME": "query ($ids: [Int], $perPage: Int) { Page(page: 1, perPage: $perPage) {"
+             f" media(type: ANIME, isAdult: false, idMal_in: $ids) {{ {_RELATIONS} }} }} }}",
+    "MANGA": "query ($ids: [Int], $perPage: Int) { Page(page: 1, perPage: $perPage) {"
+             f" media(type: MANGA, isAdult: false, id_in: $ids) {{ {_RELATIONS} }} }} }}",
+}  # fmt: skip
+
+
 def _graphql(client: PoliteClient, query: str, variables: dict[str, Any]) -> dict[str, Any]:
     body = client.post_json("", json={"query": query, "variables": variables})
     if body.get("errors"):
@@ -141,6 +154,39 @@ def fetch_anime_tags(
     """Tags d'un lot d'animes (au plus 50 idMal, la taille de page maximale d'AniList)."""
     page = _graphql(client, ANIME_TAGS_QUERY, {"ids": mal_ids, "perPage": len(mal_ids)})
     return parse_anime_tags(page, tag_min_rank)
+
+
+def parse_relations(page: dict[str, Any], media_type: str) -> dict[int, dict[str, Any]]:
+    """{clé demandée (idMal pour un anime, id AniList sinon): {anilist_id, edges}}.
+
+    edges : (id AniList lié, idMal lié ou None, ANIME|MANGA, relation). Une arête incomplète
+    (sans id, type ou relation) est ignorée plutôt que devinée."""
+    found: dict[int, dict[str, Any]] = {}
+    for item in page.get("media") or []:
+        key = item.get("idMal") if media_type == "ANIME" else item.get("id")
+        if not key or not item.get("id"):
+            continue
+        edges = []
+        for edge in (item.get("relations") or {}).get("edges") or []:
+            node = edge.get("node") or {}
+            if (
+                node.get("id")
+                and node.get("type") in ("ANIME", "MANGA")
+                and edge.get("relationType")
+            ):
+                edges.append(
+                    (int(node["id"]), node.get("idMal"), node["type"], edge["relationType"])
+                )
+        found[int(key)] = {"anilist_id": int(item["id"]), "edges": edges}
+    return found
+
+
+def fetch_relations(
+    client: PoliteClient, media_type: str, ids: list[int]
+) -> dict[int, dict[str, Any]]:
+    """Relations d'un lot d'œuvres (au plus 50, la taille de page maximale d'AniList)."""
+    page = _graphql(client, RELATIONS_QUERY[media_type], {"ids": ids, "perPage": len(ids)})
+    return parse_relations(page, media_type)
 
 
 def is_adult(item: dict[str, Any]) -> bool:
