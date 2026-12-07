@@ -45,7 +45,9 @@ EXPLAIN_SYSTEM = """Tu es l'assistant de Tsuzuku. Explique en français, en 2 ou
 tutoyant, pourquoi cette œuvre est recommandée à ce membre.
 Utilise uniquement les faits fournis : n'invente aucun détail sur l'œuvre (intrigue,
 personnages, réception) et ne cite aucun chiffre qui n'est pas dans les faits.
-Si un risque de drop est indiqué, mentionne-le avec l'épisode critique, sans dramatiser."""
+Si un risque de drop est indiqué, mentionne-le avec l'épisode critique, sans dramatiser.
+N'attribue pas les genres en commun à l'œuvre aimée la plus proche : ils viennent de l'ensemble
+des œuvres aimées. Pas de point d'exclamation."""
 
 
 @dataclass
@@ -187,7 +189,8 @@ def explain_prompt(facts: dict[str, Any]) -> str:
         lines.append(f"Œuvre aimée par le membre la plus proche : {facts['because']}")
     if facts["shared_genres"]:
         lines.append(
-            f"Genres en commun avec ses œuvres aimées : {', '.join(facts['shared_genres'])}"
+            "Genres en commun avec l'ensemble de ses œuvres aimées (pas forcément l'œuvre "
+            f"ci-dessus) : {', '.join(facts['shared_genres'])}"
         )
     risk = facts["drop_risk"]
     if risk:
