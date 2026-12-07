@@ -32,6 +32,44 @@ test("un visiteur voit l'accueil, avec le catalogue de l'API", async ({ page }) 
   await checkScreen(page, "accueil");
 });
 
+test("un visiteur cherche une œuvre depuis l'en-tête et ouvre sa fiche (sagas, lot 0)", async ({ page }) => {
+  await page.goto("/");
+  const header = page.getByRole("searchbox", { name: "Rechercher une œuvre" });
+  await header.fill("manhwa");
+  await header.press("Enter");
+  await expect(page).toHaveURL(/\/recherche\?q=manhwa$/);
+
+  // Routes gardées montées (Activity) : on vise l'élément visible de la page de recherche.
+  const field = page.getByRole("searchbox", { name: "Titre" });
+  const status = page.locator("#recherche-etat:visible");
+  await expect(field).toHaveValue("manhwa");
+  await expect(status).toHaveText("1 résultat pour « manhwa ».");
+
+  // Résultats pendant la frappe, et l'adresse suit (partageable).
+  await field.fill("test 0");
+  await expect(status).toHaveText("9 résultats pour « test 0 ».");
+  await expect(page).toHaveURL(/\/recherche\?q=test\+0$/);
+  await checkScreen(page, "recherche");
+
+  await field.fill("zz");
+  await expect(status).toHaveText(
+    "Aucune œuvre ne correspond à « zz ». Essaie le titre japonais ou anglais.",
+  );
+  await field.fill("m");
+  await expect(status).toHaveText("Tape au moins 2 lettres du titre.");
+
+  await field.fill("manhwa");
+  await page.getByRole("link", { name: "Manhwa de test" }).click();
+  await expect(page).toHaveURL(/\/oeuvre\/\d+$/);
+  await expect(page.locator("h1:visible")).toHaveText("Manhwa de test");
+
+  // Mobile : la loupe de l'en-tête ouvre la page de recherche.
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.getByRole("link", { name: "Rechercher une œuvre" }).click();
+  await expect(page).toHaveURL(/\/recherche/);
+  await page.setViewportSize({ width: 1440, height: 900 });
+});
+
 test("une page de compte renvoie vers la connexion, avec retour prévu", async ({ page }) => {
   await page.goto("/ma-liste");
   await expect(page).toHaveURL(/\/connexion\?suivant=%2Fma-liste/);

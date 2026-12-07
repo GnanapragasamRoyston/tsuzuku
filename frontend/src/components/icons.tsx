@@ -1,6 +1,7 @@
 /**
- * Icônes de la navigation mobile (DESIGN.md § 5.9) : trait 1,5 px, couleur du texte
- * (currentColor), toujours accompagnées d'un libellé visible, donc décoratives (aria-hidden).
+ * Icônes de la navigation (DESIGN.md § 5.9) : trait 1,5 px, couleur du texte (currentColor),
+ * toujours décoratives (aria-hidden) : le nom accessible vient d'un libellé visible ou de
+ * l'aria-label du bouton qui les porte (loupe de la recherche).
  */
 import type { SVGProps } from "react";
 
@@ -43,6 +44,16 @@ export function UserIcon() {
     <Icon>
       <circle cx="12" cy="8" r="4" />
       <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+    </Icon>
+  );
+}
+
+/** Recherche (§ 5.12). `className` : la loupe du champ est placée en absolu. */
+export function SearchIcon({ className }: { className?: string }) {
+  return (
+    <Icon className={className}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-4-4" />
     </Icon>
   );
 }

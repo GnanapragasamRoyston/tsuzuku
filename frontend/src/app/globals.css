@@ -96,6 +96,7 @@
   --container-form: 480px;
   --container-prose: 560px;
   --container-page: 1240px;
+  --container-search: 240px; /* champ de recherche de la barre haute (§ 5.9) */
 
   /* Rayons (§ 3.3) */
   --radius-*: initial;

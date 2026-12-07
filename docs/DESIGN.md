@@ -185,7 +185,8 @@ barre (64 px + zone de sécurité), pour poser un élément fixé en bas juste a
 **Tailles de composants** (ajoutées au début de la phase 8, mêmes multiples de 4) : `11` = 44 px
 (cible tactile minimale), `18` = 72 px (barre de navigation desktop), `22` = 88 px (jaquette dans
 une ligne de liste), `40` = 160 px (jaquette en rangée). Largeurs maximales : `page` = 1240 px,
-`prose` = 560 px (texte courant), `form` = 480 px (formulaires).
+`prose` = 560 px (texte courant), `form` = 480 px (formulaires), `search` = 240 px (champ de
+recherche de la barre haute, § 5.9).
 
 ### 3.3 Rayons
 
@@ -350,6 +351,12 @@ Hauteur min 44 px, padding horizontal 16 à 24 px. Bouton icône seule : 44 × 4
   `line` en haut ; actif : icône et libellé `ink` + trait 2 px `accent` au-dessus. En haut de
   page : le logo complet à 36 px de haut (l'icône seule sous 360 px de large).
 - Lien d'évitement « Aller au contenu » en premier élément focusable.
+- **Recherche** (§ 5.12) : desktop (≥ 1024 px), champ « Rechercher une œuvre » dans la barre
+  haute, entre le logo et les liens (token `search` = 240 px, style § 5.8, icône loupe `ink-2` à
+  gauche ; Entrée ouvre `/recherche?q=…`) ; mobile et tablette (la barre tablette est déjà pleine),
+  bouton icône loupe 44 × 44 px en haut à droite (`aria-label="Rechercher une œuvre"`), qui ouvre
+  `/recherche`. Ni l'un ni l'autre sur `/recherche` (un seul champ par écran). La barre basse
+  garde ses 4 entrées.
 
 ### 5.10 Hors ligne et installation (phase 12, PWA)
 - **Bandeau hors ligne** : sous l'en-tête, pleine largeur, fond `surface`, filet `line` en bas,
@@ -389,6 +396,20 @@ Deux usages, toujours présentés comme des **réponses générées**, jamais co
   dans le pied de page ; pas d'entrée de plus dans la barre mobile (4 entrées, § 5.9).
 - Erreurs (§ 7) : plafond atteint, assistant indisponible, aucune source trouvée (pas une erreur :
   texte en `ink-2`). Jamais de corail pour une erreur de l'assistant.
+
+### 5.12 Recherche (chantier sagas, lot 0)
+- Page **`/recherche`**, publique : écran *stable*, une colonne de largeur `page`. Champ
+  « Titre » (§ 5.8) prérempli depuis `?q=`, résultats pendant la frappe (300 ms après la
+  dernière touche, 2 caractères au moins) ; l'adresse suit la recherche (`?q=`), pour la partager
+  ou revenir en arrière.
+- Résultats : liste de lignes (jaquette 88 px, titre-lien vers la fiche en `ui` 600, méta en
+  `meta` : « MANHWA · 120 CHAP. · 2018 », comme partout), triées par popularité, 50 au plus
+  (plafond de l'API). Annoncés par `role="status"` : « 12 résultats pour « frieren ». » ; au
+  plafond, « Les 50 premiers résultats pour « one ». Précise le titre pour affiner. »
+  Chargement : 3 lignes squelettes.
+- États : moins de 2 caractères, une phrase d'aide en `ink-2` ; aucun résultat, « Aucune œuvre ne
+  correspond à « xxx ». Essaie le titre japonais ou anglais. » (le titre d'origine est cherché
+  aussi). Jamais de corail.
 
 ---
 
@@ -438,6 +459,11 @@ Exemples de micro-textes :
 | assistant, bouton sur une reco | Pourquoi cette reco ? |
 | assistant, page | Demande à Tsuzuku · Pose une question sur le fonctionnement de Tsuzuku : recos, risque de drop, données, déploiement. Les réponses viennent de la documentation du projet. |
 | assistant, origine du texte | Généré par un modèle open source (qwen3.8-27b) à partir de ces faits. (le modèle réel) |
+| recherche, barre haute | Rechercher une œuvre |
+| recherche, aide | Tape au moins 2 lettres du titre. |
+| recherche, aucun résultat | Aucune œuvre ne correspond à « frieren ». Essaie le titre japonais ou anglais. |
+| recherche, résultats | 12 résultats pour « frieren ». |
+| recherche, plafond atteint | Les 50 premiers résultats pour « one ». Précise le titre pour affiner. |
 | assistant, plafond atteint | Tu as posé beaucoup de questions aujourd'hui. Réessaie demain. |
 | assistant, indisponible | L'assistant ne répond pas pour le moment. Réessaie dans quelques minutes. |
 

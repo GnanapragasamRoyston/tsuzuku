@@ -5,13 +5,15 @@
 "use client";
 
 import clsx from "clsx";
+import Form from "next/form";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { CompassIcon, ListIcon, SparkIcon, UserIcon } from "@/components/icons";
+import { CompassIcon, ListIcon, SearchIcon, SparkIcon, UserIcon } from "@/components/icons";
 import { ButtonLink } from "@/components/ui/button";
+import { INPUT_CLASS } from "@/components/ui/text-field";
 import { useMe } from "@/hooks/use-me";
 
 interface NavItem {
@@ -36,72 +38,107 @@ export function SiteHeader() {
   // visibilité), d'où un lien mène au profil public. Pointer vers le profil public rendait Compte
   // inaccessible sur mobile (revue de la phase 9).
   const profileHref = me ? "/compte" : "/connexion";
+  // Sur /recherche, la page a déjà son champ : un second champ au même nom gênerait (§ 5.9).
+  const showSearch = !pathname.startsWith("/recherche");
 
   return (
     <>
       <header className="border-b border-line">
         <div className="mx-auto flex min-h-16 max-w-page items-center justify-between gap-4 px-5 md:px-8 lg:min-h-18 lg:px-10">
-          <Link href="/" aria-label="Tsuzuku, accueil" className="flex items-center">
-            <Image
-              src="/brand/tsuzuku-logo-dark.svg"
-              alt=""
-              width={125}
-              height={48}
-              preload
-              unoptimized
-              className="h-9 w-auto lg:h-12"
-            />
-          </Link>
-          <nav aria-label="Navigation principale" className="hidden items-center gap-2 md:flex">
-            {items.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                prefetch={false}
-                aria-current={isActive(pathname, item.href) ? "page" : undefined}
-                className={clsx(
-                  "flex min-h-11 items-center border-b-2 px-3 text-ui font-semibold transition-colors duration-150",
-                  isActive(pathname, item.href)
-                    ? "border-accent text-ink"
-                    : "border-transparent text-ink-2 hover:text-ink",
-                )}
-              >
-                {item.label}
-              </Link>
-            ))}
-            {isPending ? (
-              // Session encore inconnue : un espace réservé plutôt que « Connexion » qui
-              // clignoterait pour une personne connectée.
-              <span aria-hidden="true" className="ml-4 min-h-11 w-40" />
-            ) : me ? (
-              <Link
-                href="/compte"
-                prefetch={false}
-                aria-current={isActive(pathname, "/compte") ? "page" : undefined}
-                className={clsx(
-                  "ml-4 flex min-h-11 items-center border-b-2 px-3 text-ui font-semibold transition-colors duration-150",
-                  isActive(pathname, "/compte")
-                    ? "border-accent text-ink"
-                    : "border-transparent text-ink-2 hover:text-ink",
-                )}
-              >
-                {me.pseudo}
-              </Link>
-            ) : (
-              <>
-                <Link
-                  href="/connexion"
-                  className="ml-4 flex min-h-11 items-center px-3 text-ui font-semibold text-ink-2 hover:text-ink"
-                >
-                  Connexion
-                </Link>
-                {/* Secondaire : l'action principale corail est dans la page (DESIGN.md § 1.3). */}
-                <ButtonLink href="/inscription" variant="secondary">
-                  Créer mon journal
-                </ButtonLink>
-              </>
+          <div className="flex items-center gap-8">
+            <Link href="/" aria-label="Tsuzuku, accueil" className="flex items-center">
+              <Image
+                src="/brand/tsuzuku-logo-dark.svg"
+                alt=""
+                width={125}
+                height={48}
+                preload
+                unoptimized
+                className="h-9 w-auto lg:h-12"
+              />
+            </Link>
+            {showSearch && (
+              // Formulaire GET vers /recherche?q=… : next/form navigue côté client, et marche
+              // aussi sans JavaScript (simple formulaire HTML).
+              <Form action="/recherche" role="search" className="relative hidden w-search lg:block">
+                <label htmlFor="recherche-entete" className="sr-only">
+                  Rechercher une œuvre
+                </label>
+                <SearchIcon className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-2" />
+                <input
+                  id="recherche-entete"
+                  name="q"
+                  type="search"
+                  enterKeyHint="search"
+                  maxLength={100}
+                  placeholder="Rechercher une œuvre"
+                  className={clsx(INPUT_CLASS, "pl-11")}
+                />
+              </Form>
             )}
-          </nav>
+          </div>
+          <div className="flex items-center gap-2">
+            {showSearch && (
+              <Link
+                href="/recherche"
+                prefetch={false}
+                aria-label="Rechercher une œuvre"
+                className="flex size-11 items-center justify-center rounded-md text-ink-2 hover:text-ink lg:hidden"
+              >
+                <SearchIcon />
+              </Link>
+            )}
+            <nav aria-label="Navigation principale" className="hidden items-center gap-2 md:flex">
+              {items.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  prefetch={false}
+                  aria-current={isActive(pathname, item.href) ? "page" : undefined}
+                  className={clsx(
+                    "flex min-h-11 items-center border-b-2 px-3 text-ui font-semibold transition-colors duration-150",
+                    isActive(pathname, item.href)
+                      ? "border-accent text-ink"
+                      : "border-transparent text-ink-2 hover:text-ink",
+                  )}
+                >
+                  {item.label}
+                </Link>
+              ))}
+              {isPending ? (
+                // Session encore inconnue : un espace réservé plutôt que « Connexion » qui
+                // clignoterait pour une personne connectée.
+                <span aria-hidden="true" className="ml-4 min-h-11 w-40" />
+              ) : me ? (
+                <Link
+                  href="/compte"
+                  prefetch={false}
+                  aria-current={isActive(pathname, "/compte") ? "page" : undefined}
+                  className={clsx(
+                    "ml-4 flex min-h-11 items-center border-b-2 px-3 text-ui font-semibold transition-colors duration-150",
+                    isActive(pathname, "/compte")
+                      ? "border-accent text-ink"
+                      : "border-transparent text-ink-2 hover:text-ink",
+                  )}
+                >
+                  {me.pseudo}
+                </Link>
+              ) : (
+                <>
+                  <Link
+                    href="/connexion"
+                    className="ml-4 flex min-h-11 items-center px-3 text-ui font-semibold text-ink-2 hover:text-ink"
+                  >
+                    Connexion
+                  </Link>
+                  {/* Secondaire : l'action principale corail est dans la page (DESIGN.md § 1.3). */}
+                  <ButtonLink href="/inscription" variant="secondary">
+                    Créer mon journal
+                  </ButtonLink>
+                </>
+              )}
+            </nav>
+          </div>
         </div>
       </header>
 
